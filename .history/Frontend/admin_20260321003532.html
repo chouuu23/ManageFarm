@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Tree Dashboard</title>
+
+<style>
+
+
+/* MODAL FIXED DESIGN */
+#modal {
+    display:none;
+    position:fixed;
+    top:8%;
+    left:50%;
+    transform:translateX(-50%);
+    width:420px;
+    background:white;
+    padding:25px;
+    border-radius:16px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.2);
+    z-index:1000;
+}
+
+.modal-title {
+    font-size:22px;
+    font-weight:bold;
+    margin-bottom:15px;
+}
+
+.form-group {
+    margin-bottom:15px;
+}
+
+.form-group label {
+    font-weight:600;
+    display:block;
+    margin-bottom:6px;
+}
+
+.form-group input,
+.form-group select {
+    width:100%;
+    padding:10px;
+    border-radius:8px;
+    border:1px solid #cbd5e1;
+    font-size:14px;
+}
+
+.modal-actions {
+    margin-top:15px;
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+}
+
+.btn-save {
+    background:#10b981;
+    color:white;
+    border:none;
+    padding:8px 14px;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+.btn-cancel {
+    background:#e5e7eb;
+    border:none;
+    padding:8px 14px;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+body { margin:0; font-family:'Segoe UI'; background:#f1f5f9; }
+
+/* SIDEBAR */
+.sidebar {
+    width:220px; height:100vh;
+    background:#0f172a; color:white;
+    position:fixed; padding-top:20px;
+}
+.sidebar h2 { text-align:center; }
+.sidebar a, .sidebar button {
+    display:block; padding:12px;
+    color:white; border:none;
+    background:none; width:100%;
+    text-align:left; cursor:pointer;
+}
+.sidebar a:hover, .sidebar button:hover {
+    background:#1e293b;
+}
+
+/* MAIN */
+.main { margin-left:220px; padding:25px; }
+
+/* HEADER */
+.header {
+    background:linear-gradient(90deg,#2563eb,#10b981);
+    color:white; padding:35px;
+    border-radius:25px;
+    text-align:center;
+    margin-bottom:25px;
+}
+
+/* CARDS */
+.cards { display:flex; gap:20px; margin-bottom:25px; }
+.card {
+    flex:1; background:white;
+    padding:25px; border-radius:15px;
+    text-align:center;
+    box-shadow:0 6px 15px rgba(0,0,0,0.08);
+}
+.card h2 { color:#2563eb; margin:0; }
+
+/* ZONE */
+.zone { background:#e2e8f0; border-radius:12px; margin-bottom:12px; }
+.zone-header {
+    padding:15px; cursor:pointer;
+    display:flex; justify-content:space-between;
+}
+.zone-content { display:none; background:white; padding:15px; }
+
+/* DOT */
+.dot {
+    width:10px; height:10px;
+    background:#ec4899;
+    border-radius:50%;
+    display:inline-block;
+    margin-right:8px;
+}
+
+/* BADGE */
+.badge {
+    background:#2563eb;
+    color:white;
+    padding:4px 10px;
+    border-radius:10px;
+    font-size:12px;
+}
+
+/* TABLE */
+table { width:100%; border-collapse:collapse; }
+th, td { padding:12px; }
+th { background:#f1f5f9; }
+tr { border-bottom:1px solid #e5e7eb; }
+
+/* TREE ICON */
+.tree-img {
+    width:45px; height:45px;
+    border-radius:12px;
+    background:#d1fae5;
+    display:flex; align-items:center; justify-content:center;
+}
+
+/* BUTTON */
+.btn {
+    border:1px solid #3b82f6;
+    color:#3b82f6;
+    background:none;
+    padding:5px 10px;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+/* DETAIL */
+.detail-row td { background:#f8fafc; }
+
+/* BRANCH */
+.branch {
+    background:#eef2ff;
+    margin-bottom:10px;
+    border-radius:10px;
+}
+.branch-header {
+    padding:12px;
+    cursor:pointer;
+    display:flex;
+    justify-content:space-between;
+}
+.branch-content {
+    display:none;
+    padding:10px;
+    background:white;
+}
+
+.fruit-badge {
+    background:#16a34a;
+    color:white;
+    padding:4px 10px;
+    border-radius:10px;
+}
+
+/* MODAL */
+#modal {
+    display:none;
+    position:fixed;
+    top:10%;
+    left:30%;
+    width:40%;
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    z-index:1000;
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>🌳 TreeSys</h2>
+    <a href="#">Dashboard</a>
+    <button onclick="openModal()">➕ Add Tree</button>
+    <button onclick="logout()">Logout</button>
+</div>
+
+<div class="main">
+
+<div class="header">
+<h1>🌳 Tree Management System</h1>
+<p>Accordion Style View</p>
+</div>
+
+<div class="cards">
+<div class="card"><h2 id="zoneCount">0</h2><p>Zones</p></div>
+<div class="card"><h2 id="treeCount">0</h2><p>Trees</p></div>
+<div class="card"><h2 id="branchCount">0</h2><p>Branches</p></div>
+<div class="card"><h2 id="fruitCount">0</h2><p>Fruits</p></div>
+</div>
+
+<div id="zonesContainer"></div>
+
+</div>
+
+<!-- MODAL -->
+<div id="modal">
+<h3>🌳 Add Tree</h3>
+<input id="treeNumber" placeholder="Tree Number"><br><br>
+<select id="zoneSelect"></select><br><br>
+<select id="categorySelect"></select><br><br>
+<button onclick="saveAll()">Save</button>
+<button onclick="closeModal()">Cancel</button>
+</div>
+
+<script>
+const token = localStorage.getItem("access");
+
+/* AUTH FETCH */
+function authFetch(url){
+    return fetch(url,{
+        headers:{ "Authorization":"Bearer "+token }
+    }).then(r=>r.json());
+}
+
+function formatDate(d){
+    return d ? new Date(d).toLocaleDateString() : "-";
+}
+
+/* LOAD DATA */
+function loadData(){
+Promise.all([
+authFetch("http://127.0.0.1:8000/api/zones/"),
+authFetch("http://127.0.0.1:8000/api/trees/"),
+authFetch("http://127.0.0.1:8000/api/branches/"),
+authFetch("http://127.0.0.1:8000/api/child-branches/"),
+authFetch("http://127.0.0.1:8000/api/fruits/")
+])
+.then(([zones,trees,branches,children,fruits])=>{
+
+document.getElementById("zoneCount").innerText=zones.length;
+document.getElementById("treeCount").innerText=trees.length;
+document.getElementById("branchCount").innerText=branches.length;
+document.getElementById("fruitCount").innerText=fruits.length;
+
+let container=document.getElementById("zonesContainer");
+container.innerHTML="";
+
+zones.forEach((zone,i)=>{
+
+let letter=String.fromCharCode(65+i);
+let zoneTrees=trees.filter(t=>t.zone==zone.id);
+
+let html=`<div class="zone">
+<div class="zone-header" onclick="toggleZone(this)">
+<div><span class="dot"></span><strong>Zone ${letter}</strong>
+<span class="badge">${zoneTrees.length} Trees</span></div>
+<span>⌄</span></div>
+
+<div class="zone-content"><table>
+<tr>
+<th>Image</th><th>Tree No</th><th>Category</th>
+<th>Planted Date</th><th>Branches</th><th>Action</th>
+</tr>`;
+
+zoneTrees.forEach(t=>{
+let treeBranches=branches.filter(b=>b.tree==t.id);
+
+html+=`<tr>
+<td><div class="tree-img">🌳</div></td>
+<td>Tree ${t.tree_number}</td>
+<td>${t.category_name||"-"}</td>
+<td>${formatDate(t.planted_date)}</td>
+<td>${treeBranches.length}</td>
+<td><button class="btn" onclick="toggleDetail(${t.id},this)">Detail</button></td>
+</tr>`;
+});
+
+html+=`</table></div></div>`;
+container.innerHTML+=html;
+});
+});
+}
+
+/* TOGGLE */
+function toggleZone(el){
+let c=el.nextElementSibling;
+c.style.display=c.style.display==="block"?"none":"block";
+}
+
+function toggleBranch(el){
+let c=el.nextElementSibling;
+c.style.display=c.style.display==="block"?"none":"block";
+}
+
+/* DETAIL */
+async function toggleDetail(treeId,btn){
+let row=btn.closest("tr");
+
+if(row.nextElementSibling && row.nextElementSibling.classList.contains("detail-row")){
+row.nextElementSibling.remove();
+return;
+}
+
+let [branches,children,fruits]=await Promise.all([
+authFetch("http://127.0.0.1:8000/api/branches/"),
+authFetch("http://127.0.0.1:8000/api/child-branches/"),
+authFetch("http://127.0.0.1:8000/api/fruits/")
+]);
+
+let treeBranches=branches.filter(b=>b.tree==treeId);
+
+let html=`<tr class="detail-row"><td colspan="6">`;
+
+treeBranches.forEach(branch=>{
+let childList=children.filter(c=>c.branch==branch.id);
+let branchFruits=fruits.filter(f=>childList.some(c=>c.id==f.child_branch));
+
+html+=`<div class="branch">
+<div class="branch-header" onclick="toggleBranch(this)">
+🌿 Branch ${branch.branch_number}
+<span class="fruit-badge">Fruits: ${branchFruits.length}</span>
+</div>
+<div class="branch-content">`;
+
+childList.forEach(child=>{
+let childFruits=fruits.filter(f=>f.child_branch==child.id);
+
+html+=`<div style="margin-top:10px;border-left:4px solid green;padding:10px;">
+Child ${child.child_number}<br>`;
+
+childFruits.forEach((f,i)=>{
+html+=`<span style="background:${f.is_ready?"green":"orange"};color:white;padding:5px;margin:3px;border-radius:10px;">Fruit ${i+1}</span>`;
+});
+
+html+=`</div>`;
+});
+
+html+=`</div></div>`;
+});
+
+html+=`</td></tr>`;
+row.insertAdjacentHTML("afterend",html);
+}
+
+/* MODAL */
+function openModal(){
+document.getElementById("modal").style.display="block";
+
+authFetch("http://127.0.0.1:8000/api/zones/")
+.then(d=>{
+zoneSelect.innerHTML="";
+d.forEach(i=>zoneSelect.innerHTML+=`<option value="${i.id}">${i.name}</option>`);
+});
+
+authFetch("http://127.0.0.1:8000/api/tree-categories/")
+.then(d=>{
+categorySelect.innerHTML="";
+d.forEach(i=>categorySelect.innerHTML+=`<option value="${i.id}">${i.name}</option>`);
+});
+}
+
+function closeModal(){
+document.getElementById("modal").style.display="none";
+}
+
+/* SAVE */
+async function saveAll(){
+await fetch("http://127.0.0.1:8000/api/trees/",{
+method:"POST",
+headers:{
+"Content-Type":"application/json",
+"Authorization":"Bearer "+token
+},
+body:JSON.stringify({
+tree_number:treeNumber.value,
+zone:zoneSelect.value,
+category:categorySelect.value
+})
+});
+
+alert("Tree Added!");
+closeModal();
+loadData();
+}
+
+/* LOGOUT */
+function logout(){
+localStorage.clear();
+location.href="index.html";
+}
+
+loadData();
+</script>
+
+</body>
+</html>

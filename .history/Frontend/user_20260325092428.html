@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>User Management</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f6f5f0;
+            --surface: #ffffff;
+            --surface2: #f0efe8;
+            --border: #e2e0d5;
+            --text: #1c1b17;
+            --text-muted: #7a7869;
+            --green: #2d6a4f;
+            --green-light: #d8f3dc;
+            --green-mid: #52b788;
+            --red: #c0392b;
+            --red-light: #fde8e8;
+            --blue: #1d4ed8;
+            --blue-light: #eff6ff;
+            --amber: #b5830a;
+            --amber-light: #fef3c7;
+            --radius: 14px;
+            --shadow: 0 2px 12px rgba(0,0,0,0.07);
+            --shadow-lg: 0 8px 30px rgba(0,0,0,0.13);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--bg);
+            font-family: 'DM Sans', sans-serif;
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* ── SIDEBAR ── */
+        .sidebar {
+            position: fixed;
+            top: 0; left: 0;
+            width: 220px; height: 100vh;
+            background: #0f2318;
+            display: flex; flex-direction: column;
+            padding: 28px 0 20px;
+            z-index: 100;
+        }
+        .sidebar-logo {
+            padding: 0 20px 24px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            margin-bottom: 8px;
+        }
+        .sidebar-logo span {
+            font-size: 18px;
+            font-weight: 700;
+            color: #4ade80;
+        }
+        .sidebar nav { padding: 8px 12px; flex: 1; }
+        .nav-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 11px 14px;
+            border-radius: 10px;
+            color: rgba(255,255,255,0.55);
+            font-size: 14px;
+            font-weight: 400;
+            text-decoration: none;
+            transition: all 0.18s;
+            margin-bottom: 2px;
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.9); }
+        .nav-item.active { background: #2d6a4f; color: #fff; font-weight: 500; }
+        .nav-icon { font-size: 15px; width: 20px; text-align: center; }
+        .sidebar-bottom {
+            padding: 12px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+        }
+        .logout-item { color: rgba(255,255,255,0.45); }
+        .logout-item:hover { background: rgba(255,80,80,0.12); color: #f87171; }
+
+        /* ── MAIN ── */
+        .main {
+            margin-left: 220px;
+            padding: 32px 36px;
+            min-height: 100vh;
+        }
+
+        /* ── TOPBAR ── */
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+        }
+        .page-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 26px;
+            font-weight: 700;
+        }
+        .page-subtitle { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
+
+        .btn-primary {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: var(--green);
+            color: white;
+            padding: 10px 18px;
+            border: none;
+            border-radius: 10px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(45,106,79,0.25);
+            transition: opacity 0.15s, transform 0.15s;
+        }
+        .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        /* ── STATS ROW ── */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 18px 20px;
+            box-shadow: var(--shadow);
+        }
+        .stat-card .stat-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+        .stat-card .stat-value {
+            font-family: 'Playfair Display', serif;
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1;
+        }
+        .stat-card .stat-icon {
+            font-size: 22px;
+            margin-bottom: 8px;
+        }
+
+        /* ── FILTER BAR ── */
+        .filter-bar {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px 20px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow);
+            flex-wrap: wrap;
+        }
+        .filter-bar label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            margin-right: 4px;
+        }
+        .filter-bar select {
+            background: var(--surface2);
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            padding: 7px 12px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            color: var(--text);
+            outline: none;
+            cursor: pointer;
+            transition: border-color 0.15s;
+        }
+        .filter-bar select:focus { border-color: var(--green); }
+        .search-input {
+            flex: 1;
+            min-width: 160px;
+            background: var(--surface2);
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            padding: 7px 12px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            color: var(--text);
+            outline: none;
+            transition: border-color 0.15s;
+        }
+        .search-input:focus { border-color: var(--green); }
+        .btn-reset {
+            background: transparent;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            padding: 7px 14px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: all 0.15s;
+        }
+        .btn-reset:hover { background: var(--surface2); color: var(--text); }
+
+        /* ── TABLE CARD ── */
+        .table-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+        .table-card-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .table-card-header h3 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+        }
+        .table-card-header span {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .user-table { width: 100%; border-collapse: collapse; }
+        .user-table thead tr { background: var(--surface2); }
+        .user-table th {
+            padding: 10px 16px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-muted);
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+        .user-table td {
+            padding: 13px 16px;
+            font-size: 13px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+        }
+        .user-table tbody tr:last-child td { border-bottom: none; }
+        .user-table tbody tr:hover { background: #fafaf7; }
+
+        /* avatar */
+        .user-avatar {
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            background: var(--green-light);
+            color: var(--green);
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+        .user-cell { display: flex; align-items: center; }
+        .user-name { font-weight: 500; }
+        .user-email { font-size: 11px; color: var(--text-muted); }
+
+        /* role badge */
+        .role-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .role-badge.super  { background: var(--amber-light); color: var(--amber); }
+        .role-badge.admin  { background: var(--blue-light); color: var(--blue); }
+        .role-badge.staff  { background: var(--green-light); color: var(--green); }
+        .role-badge.other  { background: var(--surface2); color: var(--text-muted); }
+
+        .protected-tag {
+            display: inline-flex; align-items: center; gap: 4px;
+            font-size: 11px; font-weight: 600;
+            color: var(--amber); background: var(--amber-light);
+            padding: 4px 10px; border-radius: 20px;
+        }
+
+        .btn-delete {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--red);
+            padding: 5px 12px;
+            border-radius: 7px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn-delete:hover { background: var(--red-light); border-color: var(--red); }
+
+        .empty-state {
+            text-align: center;
+            padding: 50px 20px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+        .empty-state .icon { font-size: 36px; margin-bottom: 10px; }
+
+        /* ── MODAL ── */
+        .modal-overlay {
+            display: none;
+            position: fixed; inset: 0;
+            background: rgba(28,27,23,0.45);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal {
+            background: var(--surface);
+            width: 460px;
+            border-radius: 20px;
+            padding: 32px;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+        }
+        .modal-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .modal-subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 24px; }
+        .modal-close {
+            position: absolute; top: 20px; right: 20px;
+            background: var(--surface2);
+            border: none;
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            font-size: 16px;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: background 0.15s;
+        }
+        .modal-close:hover { background: var(--border); }
+
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .form-group { display: flex; flex-direction: column; gap: 5px; }
+        .form-group.full { grid-column: span 2; }
+        .form-group label {
+            font-size: 11px; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.5px;
+            color: var(--text-muted);
+        }
+        .form-group input, .form-group select {
+            background: var(--surface2);
+            border: 1.5px solid var(--border);
+            border-radius: 9px;
+            padding: 9px 12px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            color: var(--text);
+            outline: none;
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .form-group input:focus, .form-group select:focus {
+            border-color: var(--green);
+            background: #fff;
+        }
+        .modal-divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+        .modal-actions { display: flex; gap: 10px; margin-top: 24px; }
+        .btn-save {
+            flex: 1;
+            background: var(--green);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 10px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.15s;
+        }
+        .btn-save:hover { opacity: 0.9; }
+        .btn-cancel {
+            padding: 12px 20px;
+            background: transparent;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .btn-cancel:hover { background: var(--surface2); }
+
+        /* ── TOAST ── */
+        .toast {
+            position: fixed; bottom: 24px; right: 24px;
+            background: var(--green); color: white;
+            padding: 12px 18px; border-radius: 10px;
+            font-size: 13px; font-weight: 500;
+            box-shadow: var(--shadow-lg); z-index: 9999;
+            animation: slideUp 0.25s ease;
+        }
+        .toast.error { background: var(--red); }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <span>🌳 TreeSystem</span>
+    </div>
+    <nav>
+        <a href="admin.html" class="nav-item"><span class="nav-icon">🏠</span> Dashboard</a>
+        <a href="tree.html" class="nav-item"><span class="nav-icon">🌳</span> Trees</a>
+        <a href="user.html" class="nav-item active"><span class="nav-icon">👤</span> Users</a>
+    </nav>
+    <div class="sidebar-bottom">
+        <a href="login.html" class="nav-item logout-item"><span class="nav-icon">🚪</span> Logout</a>
+    </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+        <div>
+            <div class="page-title">User Management</div>
+            <div class="page-subtitle">Manage accounts, roles and access across your organisation</div>
+        </div>
+        <button class="btn-primary" onclick="openModal()">＋ Add User</button>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-label">Total Users</div>
+            <div class="stat-value" id="statTotal">—</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">🛡️</div>
+            <div class="stat-label">Admins</div>
+            <div class="stat-value" id="statAdmins">—</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">👷</div>
+            <div class="stat-label">Staff</div>
+            <div class="stat-value" id="statStaff">—</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">📍</div>
+            <div class="stat-label">Zones</div>
+            <div class="stat-value" id="statZones">—</div>
+        </div>
+    </div>
+
+    <!-- FILTERS -->
+    <div class="filter-bar">
+        <input class="search-input" id="searchInput" placeholder="🔍  Search username or email…" oninput="applyFilters()">
+        <label>Plantation</label>
+        <select id="filterPlantation" onchange="applyFilters()">
+            <option value="">All</option>
+        </select>
+        <label>Zone</label>
+        <select id="filterZone" onchange="applyFilters()">
+            <option value="">All</option>
+        </select>
+        <label>Role</label>
+        <select id="filterRole" onchange="applyFilters()">
+            <option value="">All</option>
+        </select>
+        <button class="btn-reset" onclick="resetFilters()">✕ Reset</button>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-card">
+        <div class="table-card-header">
+            <h3>All Users</h3>
+            <span id="resultCount">Loading…</span>
+        </div>
+        <table class="user-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Plantation</th>
+                    <th>Zone</th>
+                    <th>Organ</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="userTable">
+                <tr><td colspan="7"><div class="empty-state"><div class="icon">⏳</div><p>Loading users…</p></div></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+</main>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="overlayClick(event)">
+    <div class="modal">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <div class="modal-title">Add New User</div>
+        <div class="modal-subtitle">Create an account and assign access</div>
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="username" placeholder="e.g. john_doe">
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="email" placeholder="e.g. john@farm.com">
+            </div>
+            <div class="form-group full">
+                <label>Password</label>
+                <input type="password" id="password" placeholder="Min. 8 characters">
+            </div>
+        </div>
+
+        <hr class="modal-divider">
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Plantation</label>
+                <select id="plantation"></select>
+            </div>
+            <div class="form-group">
+                <label>Zone</label>
+                <select id="zone"></select>
+            </div>
+            <div class="form-group full">
+                <label>Organ</label>
+                <select id="organ"></select>
+            </div>
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn-save" onclick="createUser()">✓ Create User</button>
+            <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API = "http://127.0.0.1:8000/api";
+    const token = localStorage.getItem("access");
+    let usersData = [];
+
+    function roleClass(role) {
+        if (!role) return "other";
+        const r = role.toLowerCase();
+        if (r.includes("super")) return "super";
+        if (r.includes("admin")) return "admin";
+        if (r.includes("staff")) return "staff";
+        return "other";
+    }
+
+    function initials(name) {
+        return (name || "?").slice(0, 2).toUpperCase();
+    }
+
+    /* ── LOAD ── */
+    async function loadUsers() {
+        const res = await fetch(`${API}/users/`, {
+            headers: { "Authorization": "Bearer " + token }
+        });
+        usersData = await res.json();
+        renderUsers(usersData);
+        updateStats(usersData);
+        loadFilterOptions();
+    }
+
+    /* ── STATS ── */
+    function updateStats(data) {
+        document.getElementById("statTotal").textContent = data.length;
+        document.getElementById("statAdmins").textContent = data.filter(u => u.role && u.role.toLowerCase().includes("admin")).length;
+        document.getElementById("statStaff").textContent  = data.filter(u => u.role && u.role.toLowerCase().includes("staff")).length;
+        const zones = new Set(data.map(u => u.zone).filter(Boolean));
+        document.getElementById("statZones").textContent = zones.size;
+    }
+
+    /* ── RENDER ── */
+    function renderUsers(data) {
+        const table = document.getElementById("userTable");
+        document.getElementById("resultCount").textContent = data.length + " user" + (data.length !== 1 ? "s" : "");
+
+        if (!data.length) {
+            table.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="icon">🔍</div><p>No users match your filters.</p></div></td></tr>`;
+            return;
+        }
+
+        table.innerHTML = data.map(user => `
+            <tr>
+                <td style="color:var(--text-muted);font-size:12px;">${user.id}</td>
+                <td>
+                    <div class="user-cell">
+                        <div class="user-avatar">${initials(user.username)}</div>
+                        <div>
+                            <div class="user-name">${user.username}</div>
+                            <div class="user-email">${user.email || "—"}</div>
+                        </div>
+                    </div>
+                </td>
+                <td><span class="role-badge ${roleClass(user.role)}">${user.role || "—"}</span></td>
+                <td>${user.plantation || "—"}</td>
+                <td>${user.zone || "—"}</td>
+                <td>${user.organ || "—"}</td>
+                <td>
+                    ${user.role === "Super Admin"
+                        ? `<span class="protected-tag">🔒 Protected</span>`
+                        : `<button class="btn-delete" onclick="deleteUser(${user.id})">🗑 Delete</button>`
+                    }
+                </td>
+            </tr>`).join("");
+    }
+
+    /* ── DELETE ── */
+    async function deleteUser(id) {
+        if (!confirm("Delete this user?")) return;
+        await fetch(`${API}/users/${id}/`, {
+            method: "DELETE",
+            headers: { "Authorization": "Bearer " + token }
+        });
+        showToast("User deleted");
+        loadUsers();
+    }
+
+    /* ── MODAL ── */
+    function openModal() {
+        document.getElementById("modalOverlay").classList.add("open");
+        loadPlantations(); loadZones(); loadOrgans();
+    }
+    function closeModal() {
+        document.getElementById("modalOverlay").classList.remove("open");
+    }
+    function overlayClick(e) {
+        if (e.target === document.getElementById("modalOverlay")) closeModal();
+    }
+
+    async function loadPlantations() {
+        const data = await fetch(`${API}/tree-categories/`, { headers: { "Authorization": "Bearer " + token } }).then(r => r.json());
+        const s = document.getElementById("plantation");
+        s.innerHTML = `<option value="">Select Plantation</option>` + data.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+    }
+    async function loadZones() {
+        const data = await fetch(`${API}/zones/`, { headers: { "Authorization": "Bearer " + token } }).then(r => r.json());
+        const s = document.getElementById("zone");
+        s.innerHTML = `<option value="">Select Zone</option>` + data.map(z => `<option value="${z.id}">Zone ${z.name}</option>`).join("");
+    }
+    async function loadOrgans() {
+        const data = await fetch(`${API}/organs/`, { headers: { "Authorization": "Bearer " + token } }).then(r => r.json());
+        const s = document.getElementById("organ");
+        s.innerHTML = `<option value="">Select Organ</option>` + data.map(o => `<option value="${o.id}">${o.name}</option>`).join("");
+    }
+
+    /* ── CREATE ── */
+    async function createUser() {
+        const username   = document.getElementById("username").value.trim();
+        const email      = document.getElementById("email").value.trim();
+        const password   = document.getElementById("password").value;
+        const plantation = document.getElementById("plantation").value;
+        const zone       = document.getElementById("zone").value;
+        const organ      = document.getElementById("organ").value;
+
+        if (!username || !email || !password || !plantation || !zone || !organ) {
+            showToast("Please fill in all fields", true); return;
+        }
+
+        const res = await fetch(`${API}/register/`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+            body: JSON.stringify({ username, email, password, plantation, zone, organ })
+        });
+
+        if (res.ok) {
+            showToast("✅ User created successfully");
+            closeModal();
+            loadUsers();
+            ["username","email","password"].forEach(id => document.getElementById(id).value = "");
+        } else {
+            showToast("Error creating user", true);
+        }
+    }
+
+    /* ── FILTERS ── */
+    function loadFilterOptions() {
+        const fp = document.getElementById("filterPlantation");
+        const fz = document.getElementById("filterZone");
+        const fr = document.getElementById("filterRole");
+
+        const plantations = [...new Set(usersData.map(u => u.plantation).filter(Boolean))];
+        const zones       = [...new Set(usersData.map(u => u.zone).filter(Boolean))];
+        const roles       = [...new Set(usersData.map(u => u.role).filter(Boolean))];
+
+        fp.innerHTML = `<option value="">All</option>` + plantations.map(p => `<option>${p}</option>`).join("");
+        fz.innerHTML = `<option value="">All</option>` + zones.map(z => `<option>${z}</option>`).join("");
+        fr.innerHTML = `<option value="">All</option>` + roles.map(r => `<option>${r}</option>`).join("");
+    }
+
+    function applyFilters() {
+        const search = document.getElementById("searchInput").value.toLowerCase();
+        const p = document.getElementById("filterPlantation").value;
+        const z = document.getElementById("filterZone").value;
+        const r = document.getElementById("filterRole").value;
+
+        const filtered = usersData.filter(u =>
+            (!search || u.username.toLowerCase().includes(search) || (u.email || "").toLowerCase().includes(search)) &&
+            (!p || u.plantation === p) &&
+            (!z || u.zone === z) &&
+            (!r || u.role === r)
+        );
+        renderUsers(filtered);
+    }
+
+    function resetFilters() {
+        document.getElementById("searchInput").value = "";
+        document.getElementById("filterPlantation").value = "";
+        document.getElementById("filterZone").value = "";
+        document.getElementById("filterRole").value = "";
+        renderUsers(usersData);
+        document.getElementById("resultCount").textContent = usersData.length + " users";
+    }
+
+    /* ── TOAST ── */
+    function showToast(msg, isError = false) {
+        const t = document.createElement("div");
+        t.className = "toast" + (isError ? " error" : "");
+        t.textContent = msg;
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 3500);
+    }
+
+    /* ── INIT ── */
+    loadUsers();
+</script>
+</body>
+</html>

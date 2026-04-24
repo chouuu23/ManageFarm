@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Tree Dashboard</title>
+
+<style>
+body { margin:0; font-family:'Segoe UI'; background:#f1f5f9; }
+
+/* SIDEBAR */
+.sidebar {
+    width:220px; height:100vh;
+    background:#0f172a; color:white;
+    position:fixed; padding-top:20px;
+}
+.sidebar h2 { text-align:center; }
+.sidebar a, .sidebar button {
+    display:block; padding:12px;
+    color:white; border:none;
+    background:none; width:100%;
+    text-align:left; cursor:pointer;
+}
+.sidebar a:hover, .sidebar button:hover {
+    background:#1e293b;
+}
+
+/* MAIN */
+.main { margin-left:220px; padding:25px; }
+
+/* HEADER */
+.header {
+    background:linear-gradient(90deg,#2563eb,#10b981);
+    color:white; padding:35px;
+    border-radius:25px;
+    text-align:center;
+    margin-bottom:25px;
+}
+
+/* CARDS */
+.cards { display:flex; gap:20px; margin-bottom:25px; }
+.card {
+    flex:1; background:white;
+    padding:25px; border-radius:15px;
+    text-align:center;
+    box-shadow:0 6px 15px rgba(0,0,0,0.08);
+}
+.card h2 { color:#2563eb; margin:0; }
+
+/* ZONE */
+.zone { background:#e2e8f0; border-radius:12px; margin-bottom:12px; }
+.zone-header {
+    padding:15px; cursor:pointer;
+    display:flex; justify-content:space-between;
+}
+.zone-content { display:none; background:white; padding:15px; }
+
+/* BADGE */
+.badge {
+    background:#2563eb;
+    color:white;
+    padding:4px 10px;
+    border-radius:10px;
+    font-size:12px;
+}
+
+/* TABLE */
+table { width:100%; border-collapse:collapse; }
+th, td { padding:12px; }
+th { background:#f1f5f9; }
+tr { border-bottom:1px solid #e5e7eb; }
+
+/* BRANCH */
+.branch {
+    background:#eef2ff;
+    margin-bottom:10px;
+    border-radius:10px;
+}
+.branch-header {
+    padding:12px;
+    cursor:pointer;
+    display:flex;
+    justify-content:space-between;
+}
+.branch-content {
+    display:none;
+    padding:10px;
+    background:white;
+}
+
+.child-box {
+    margin-left:15px;
+    border-left:4px solid #10b981;
+    padding-left:10px;
+    margin-top:10px;
+}
+
+.fruit-badge {
+    background:#16a34a;
+    color:white;
+    padding:4px 10px;
+    border-radius:10px;
+}
+
+/* MODAL */
+#modal{
+display:none;
+position:fixed;
+top:10%;
+left:50%;
+transform:translateX(-50%);
+width:400px;
+background:white;
+padding:20px;
+border-radius:10px;
+z-index:1000;
+box-shadow:0 10px 25px rgba(0,0,0,0.2);
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+<h2>🌳 TreeSys</h2>
+<a href="#">Dashboard</a>
+<button onclick="openModal()">➕ Add Tree</button>
+<button onclick="logout()">Logout</button>
+</div>
+
+<div class="main">
+
+<div class="header">
+<h1>🌳 Tree Management System</h1>
+<p>Accordion Style View</p>
+</div>
+
+<div class="cards">
+<div class="card"><h2 id="zoneCount">0</h2><p>Zones</p></div>
+<div class="card"><h2 id="treeCount">0</h2><p>Trees</p></div>
+<div class="card"><h2 id="branchCount">0</h2><p>Branches</p></div>
+<div class="card"><h2 id="fruitCount">0</h2><p>Fruits</p></div>
+</div>
+
+<div id="zonesContainer"></div>
+
+</div>
+
+<script>
+const token = localStorage.getItem("access");
+
+function authFetch(url){
+return fetch(url,{ headers:{ "Authorization":"Bearer "+token }}).then(r=>r.json());
+}
+
+function formatDate(d){
+return d ? new Date(d).toLocaleDateString() : "-";
+}
+
+/* MODAL */
+function openModal(){
+document.getElementById("modal").style.display="block";
+
+authFetch("http://127.0.0.1:8000/api/zones/")
+.then(d=>{
+zoneSelect.innerHTML="";
+d.forEach(i=>{
+zoneSelect.innerHTML+=`<option value="${i.id}">${i.name}</option>`;
+});
+});
+
+authFetch("http://127.0.0.1:8000/api/tree-categories/")
+.then(d=>{
+categorySelect.innerHTML="";
+d.forEach(i=>{
+categorySelect.innerHTML+=`<option value="${i.id}">${i.name}</option>`;
+});
+});
+}
+
+function closeModal(){
+document.getElementById("modal").style.display="none";
+}
+
+/* ADD */
+let branchIndex=0;
+
+function addBranch(){
+branchIndex++;
+branchContainer.innerHTML+=`
+<div class="branch-box">
+Branch ${branchIndex}
+<div id="child_${branchIndex}"></div>
+<button onclick="addChild(${branchIndex})">+ Child</button>
+</div>`;
+}
+
+function addChild(id){
+let uid=Date.now();
+document.getElementById(`child_${id}`).innerHTML+=`
+<div class="child-box">
+<input type="date" class="grafting-date">
+<div id="fruit_${uid}"></div>
+<button onclick="addFruit(${uid})">+ Fruit</button>
+</div>`;
+}
+
+function addFruit(id){
+document.getElementById(`fruit_${id}`).innerHTML+=`
+<div>
+<input class="fruit-no" placeholder="No">
+<input class="start-date" type="date">
+<input class="ripening-days" placeholder="Days">
+<select class="status">
+<option value="growing">Growing</option>
+<option value="ready">Ready</option>
+<option value="harvested">Harvested</option>
+</select>
+</div>`;
+}
+
+/* SAVE */
+async function saveAll(){
+
+let treeRes = await fetch("http://127.0.0.1:8000/api/trees/",{
+method:"POST",
+headers:{ "Content-Type":"application/json","Authorization":"Bearer "+token },
+body: JSON.stringify({
+tree_number: treeNumber.value,
+zone: zoneSelect.value,
+category: categorySelect.value,
+planted_date: plantedDate.value
+})
+});
+
+let tree = await treeRes.json();
+
+let branches = document.querySelectorAll(".branch-box");
+
+for(let i=0;i<branches.length;i++){
+
+let bRes = await fetch("http://127.0.0.1:8000/api/branches/",{
+method:"POST",
+headers:{ "Content-Type":"application/json","Authorization":"Bearer "+token },
+body: JSON.stringify({ tree: tree.id, branch_number: i+1 })
+});
+
+let branch = await bRes.json();
+
+let children = branches[i].querySelectorAll(".child-box");
+
+for(let j=0;j<children.length;j++){
+
+let cRes = await fetch("http://127.0.0.1:8000/api/child-branches/",{
+method:"POST",
+headers:{ "Content-Type":"application/json","Authorization":"Bearer "+token },
+body: JSON.stringify({
+branch: branch.id,
+child_number: j+1,
+grafting_date: children[j].querySelector(".grafting-date").value
+})
+});
+
+let child = await cRes.json();
+
+let fruits = children[j].querySelectorAll("div > div");
+
+for(let k=0;k<fruits.length;k++){
+
+await fetch("http://127.0.0.1:8000/api/fruits/",{
+method:"POST",
+headers:{ "Content-Type":"application/json","Authorization":"Bearer "+token },
+body: JSON.stringify({
+child_branch: child.id,
+fruit_number: fruits[k].querySelector(".fruit-no").value,
+start_date: fruits[k].querySelector(".start-date").value,
+ripening_days: fruits[k].querySelector(".ripening-days").value,
+harvest_status: fruits[k].querySelector(".status").value
+})
+});
+}
+}
+}
+
+alert("Saved!");
+closeModal();
+loadData();
+}
+
+/* LOAD DATA */
+function loadData(){
+Promise.all([
+authFetch("http://127.0.0.1:8000/api/zones/"),
+authFetch("http://127.0.0.1:8000/api/trees/"),
+authFetch("http://127.0.0.1:8000/api/branches/"),
+authFetch("http://127.0.0.1:8000/api/child-branches/"),
+authFetch("http://127.0.0.1:8000/api/fruits/")
+])
+.then(([zones,trees,branches,children,fruits])=>{
+zoneCount.innerText=zones.length;
+treeCount.innerText=trees.length;
+branchCount.innerText=branches.length;
+fruitCount.innerText=fruits.length;
+});
+}
+
+function logout(){
+localStorage.clear();
+location.href="index.html";
+}
+
+loadData();
+</script>
+
+<!-- MODAL -->
+<div id="modal">
+<h3>Add Tree</h3>
+
+<label>Zone</label>
+<select id="zoneSelect"></select>
+
+<label>Tree Number</label>
+<input id="treeNumber" type="number">
+
+<label>Category</label>
+<select id="categorySelect"></select>
+
+<label>Date</label>
+<input id="plantedDate" type="date">
+
+<hr>
+
+<div id="branchContainer"></div>
+<button onclick="addBranch()">Add Branch</button>
+
+<br><br>
+
+<button onclick="saveAll()">Save</button>
+<button onclick="closeModal()">Cancel</button>
+</div>
+
+</body>
+</html>

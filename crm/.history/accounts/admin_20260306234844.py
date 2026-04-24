@@ -1,0 +1,15 @@
+from django.contrib import admin
+from .models import Zone, Tree, Branch, Fruit
+
+
+from django.contrib import admin
+from .models import ZoneCategory, TreeCategory, Zone, Tree
+
+admin.site.register(ZoneCategory)
+admin.site.register(TreeCategory)
+admin.site.register(Zone)
+admin.site.register(Tree)
+admin.site.register(Zone)
+admin.site.register(Tree)
+admin.site.register(Branch)
+admin.site.register(Fruit)

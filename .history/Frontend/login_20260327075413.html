@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>TreeSys — Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --forest-900: #0d1f0d;
+      --forest-800: #162516;
+      --forest-700: #1e3320;
+      --forest-600: #2a4a2c;
+      --forest-500: #3a6b3d;
+      --forest-400: #5a9e5e;
+      --forest-300: #82c486;
+      --forest-200: #b8e0bb;
+      --forest-100: #e8f5e9;
+      --cream: #faf9f6;
+      --white: #ffffff;
+      --muted: #6b7c6d;
+      --border: #d8e8d9;
+      --danger: #e05252;
+      --danger-l: #fde8e8;
+    }
+
+    html,
+    body {
+      height: 100%;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    body {
+      background: var(--cream);
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ── LEFT PANEL ── */
+    .left-panel {
+      width: 420px;
+      flex-shrink: 0;
+      background: var(--forest-800);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 48px 44px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* background texture */
+    .left-panel::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+
+    /* decorative circles */
+    .left-panel::after {
+      content: '';
+      position: absolute;
+      bottom: -80px;
+      right: -80px;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(90, 158, 94, .18) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: var(--forest-500);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .25);
+    }
+
+    .brand-name {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--white);
+      letter-spacing: -.3px;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--forest-300);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-top: 1px;
+    }
+
+    .left-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .left-content h2 {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--white);
+      letter-spacing: -.4px;
+      line-height: 1.25;
+      margin-bottom: 14px;
+    }
+
+    .left-content p {
+      font-size: 14px;
+      color: rgba(255, 255, 255, .5);
+      line-height: 1.65;
+    }
+
+    .feature-list {
+      margin-top: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .feature-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .feature-dot {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .07);
+      border: 1px solid rgba(255, 255, 255, .1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .feature-text {
+      font-size: 13px;
+      color: rgba(255, 255, 255, .6);
+      font-weight: 500;
+    }
+
+    .left-footer {
+      font-size: 11px;
+      color: rgba(255, 255, 255, .25);
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── RIGHT PANEL ── */
+    .right-panel {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 24px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      animation: fadeUp .4s cubic-bezier(.4, 0, .2, 1) both;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .login-heading {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--forest-800);
+      letter-spacing: -.4px;
+      margin-bottom: 6px;
+    }
+
+    .login-sub {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin-bottom: 32px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--forest-700);
+      letter-spacing: .2px;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 15px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 11px 14px 11px 40px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 14px;
+      color: var(--forest-800);
+      background: var(--white);
+      outline: none;
+      transition: border-color .18s, box-shadow .18s;
+    }
+
+    .form-group input::placeholder {
+      color: #b0bdb1;
+    }
+
+    .form-group input:focus {
+      border-color: var(--forest-400);
+      box-shadow: 0 0 0 3px rgba(90, 158, 94, .15);
+    }
+
+    .btn-login {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      background: var(--forest-600);
+      color: var(--white);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+      box-shadow: 0 3px 10px rgba(42, 74, 44, .3);
+      transition: all .2s cubic-bezier(.4, 0, .2, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-login:hover {
+      background: var(--forest-500);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(42, 74, 44, .35);
+    }
+
+    .btn-login:active {
+      transform: translateY(0);
+    }
+
+    .btn-login.loading {
+      background: var(--forest-400);
+      pointer-events: none;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, .4);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .error-msg {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: var(--danger-l);
+      border: 1px solid #f8c6c6;
+      border-radius: 9px;
+      padding: 10px 14px;
+      margin-top: 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--danger);
+      animation: shake .35s ease;
+    }
+
+    .error-msg.show {
+      display: flex;
+    }
+
+    @keyframes shake {
+
+      0%,
+      100% {
+        transform: translateX(0);
+      }
+
+      20% {
+        transform: translateX(-6px);
+      }
+
+      60% {
+        transform: translateX(6px);
+      }
+    }
+
+    /* responsive */
+    @media (max-width: 700px) {
+      .left-panel {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- LEFT -->
+  <div class="left-panel">
+    <div class="brand">
+      <div class="brand-icon">🌳</div>
+      <div>
+        <div class="brand-name">TreeSys</div>
+        <div class="brand-sub">Management</div>
+      </div>
+    </div>
+
+    <div class="left-content">
+      <h2>Manage your trees smarter.</h2>
+      <p>A complete system for tracking trees, branches, and fruit harvests across all your zones.</p>
+      <div class="feature-list">
+        <div class="feature-item">
+          <div class="feature-dot">🌿</div>
+          <div class="feature-text">Track branches and child grafting</div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-dot">🍎</div>
+          <div class="feature-text">Monitor fruit ripening stages</div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-dot">📍</div>
+          <div class="feature-text">Zone-based staff access control</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="left-footer">© 2025 TreeSys. All rights reserved.</div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right-panel">
+    <div class="login-card">
+      <div class="login-heading">Welcome back 👋</div>
+      <div class="login-sub">Sign in to your staff account to continue.</div>
+
+      <div class="form-group">
+        <label>Username</label>
+        <div class="input-wrap">
+          <span class="input-icon">👤</span>
+          <input type="text" id="username" placeholder="Enter your username" autocomplete="username">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Password</label>
+        <div class="input-wrap">
+          <span class="input-icon">🔒</span>
+          <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password"
+            onkeydown="if(event.key==='Enter') login()">
+        </div>
+      </div>
+
+      <button class="btn-login" onclick="login()" id="loginBtn">
+        <div class="spinner" id="spinner"></div>
+        <span id="btnText">Sign In</span>
+      </button>
+
+      <div class="error-msg" id="errorMsg">
+        <span>⚠️</span>
+        <span id="errorText">Invalid username or password</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function login() {
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+      const errorMsg = document.getElementById("errorMsg");
+      const btn = document.getElementById("loginBtn");
+      const spinner = document.getElementById("spinner");
+      const btnText = document.getElementById("btnText");
+
+      errorMsg.classList.remove("show");
+
+      if (!username || !password) {
+        showError("Please enter username and password");
+        return;
+      }
+
+      // loading state
+      btn.classList.add("loading");
+      spinner.style.display = "block";
+      btnText.textContent = "Signing in…";
+
+      fetch("http://127.0.0.1:8000/api/login/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      })
+        .then(res => res.json())
+        .then(data => {
+          console.log("LOGIN RESPONSE:", data);
+          console.log("ZONE ID:", data.zone);
+          console.log("ZONE NAME:", data.zone_name);
+
+          if (data.access) {
+            localStorage.setItem("access", data.access);
+            localStorage.setItem("is_admin", data.is_admin);
+            localStorage.setItem("zone_id", data.zone);
+
+            // ✅ ADD THESE 3 LINES
+            localStorage.setItem("username", data.username);
+            localStorage.setItem("role", data.role);
+            localStorage.setItem("zone_name", data.zone_name);
+
+            // redirect
+            window.location.href = data.is_admin ? "admin.html" : "staff.html";
+          } else {
+            resetBtn();
+            showError("Invalid username or password");
+          }
+        })
+        .catch(() => {
+          resetBtn();
+          showError("Cannot connect to server");
+        });
+    }
+
+    function showError(msg) {
+      document.getElementById("errorText").textContent = msg;
+      document.getElementById("errorMsg").classList.add("show");
+    }
+
+    function resetBtn() {
+      const btn = document.getElementById("loginBtn");
+      const spinner = document.getElementById("spinner");
+      const btnText = document.getElementById("btnText");
+      btn.classList.remove("loading");
+      spinner.style.display = "none";
+      btnText.textContent = "Sign In";
+    }
+  </script>
+</body>
+
+</html>

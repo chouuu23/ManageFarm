@@ -1,0 +1,302 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans);background:var(--color-background-tertiary);color:var(--color-text-primary)}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:210px;flex-shrink:0;background:var(--color-background-primary);border-right:0.5px solid var(--color-border-tertiary);padding:0;display:flex;flex-direction:column}
+.sidebar-logo{padding:18px 16px 12px;display:flex;align-items:center;gap:8px;border-bottom:0.5px solid var(--color-border-tertiary)}
+.sidebar-logo .icon{width:28px;height:28px;background:#3B6D11;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.sidebar-logo span{font-weight:500;font-size:14px}
+.sidebar-nav{padding:10px 8px;flex:1}
+.nav-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;font-size:13px;color:var(--color-text-secondary);cursor:pointer;transition:background .15s}
+.nav-item:hover{background:var(--color-background-secondary)}
+.nav-item.active{background:var(--color-background-secondary);color:var(--color-text-primary);font-weight:500}
+.nav-icon{width:15px;height:15px;opacity:.6}
+.nav-item.active .nav-icon{opacity:1}
+.sidebar-footer{padding:12px 8px;border-top:0.5px solid var(--color-border-tertiary)}
+.main{flex:1;overflow-x:hidden;padding:20px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.topbar h1{font-size:18px;font-weight:500}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.badge{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--color-text-secondary)}
+.avatar{width:30px;height:30px;border-radius:50%;background:#3B6D11;color:#C0DD97;font-size:12px;font-weight:500;display:flex;align-items:center;justify-content:center}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:14px 16px}
+.stat-card .label{font-size:12px;color:var(--color-text-secondary);margin-bottom:4px}
+.stat-card .value{font-size:22px;font-weight:500}
+.stat-card .change{font-size:11px;margin-top:3px}
+.up{color:#3B6D11}.down{color:#A32D2D}
+.row2{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;margin-bottom:16px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:14px 16px}
+.card-title{font-size:13px;font-weight:500;margin-bottom:12px;color:var(--color-text-secondary)}
+.chart-wrap{position:relative;width:100%}
+.fruit-bar-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.fruit-bar-label{font-size:12px;color:var(--color-text-secondary);width:60px;flex-shrink:0}
+.fruit-bar-track{flex:1;height:6px;background:var(--color-background-secondary);border-radius:3px;overflow:hidden}
+.fruit-bar-fill{height:100%;border-radius:3px;transition:width .5s}
+.fruit-bar-count{font-size:11px;color:var(--color-text-tertiary);min-width:26px;text-align:right}
+.zone-table{width:100%;border-collapse:collapse;font-size:12px}
+.zone-table th{text-align:left;color:var(--color-text-secondary);font-weight:400;padding:0 0 8px;border-bottom:0.5px solid var(--color-border-tertiary)}
+.zone-table td{padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.zone-table tr:last-child td{border-bottom:none}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px}
+.pill-green{background:#EAF3DE;color:#3B6D11}.pill-amber{background:#FAEEDA;color:#854F0B}.pill-blue{background:#E6F1FB;color:#185FA5}
+.timeline{display:flex;flex-direction:column;gap:10px}
+.tl-item{display:flex;align-items:flex-start;gap:10px}
+.tl-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:3px}
+.tl-text{font-size:12px;color:var(--color-text-secondary);line-height:1.4}
+.tl-text strong{color:var(--color-text-primary)}
+.status-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.status-icon{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.status-label{font-size:12px;color:var(--color-text-secondary)}
+.status-val{font-size:14px;font-weight:500;margin-left:auto}
+.mini-ring{position:relative;display:inline-block}
+.progress-label{font-size:11px;color:var(--color-text-secondary);text-align:center;margin-top:4px}
+</style>
+
+<div class="layout">
+
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="icon">🌳</div>
+    <span>TreeFarm</span>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-item active"><svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h5v5H2zm7 0h5v5H9zm-7 7h5v5H2zm7 0h5v5H9z"/></svg>Dashboard</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5"/><path d="M8 5v3l2 2"/></svg>Trees</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3h10v10H3z"/><path d="M6 8h4M8 6v4"/></svg>Harvest</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="6" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>Workers</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v12M2 8h12"/></svg>Zones</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 4v4l2 2"/></svg>Reports</div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8h10M8 4l4 4-4 4"/></svg>Logout</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div>
+      <h1>Farm Dashboard</h1>
+      <div style="font-size:12px;color:var(--color-text-secondary);margin-top:2px">Wednesday, 25 March 2026</div>
+    </div>
+    <div class="topbar-right">
+      <div class="badge">🔔 3 alerts</div>
+      <div class="badge">Season: Q1 2026</div>
+      <div class="avatar">AD</div>
+    </div>
+  </div>
+
+  <!-- STAT CARDS -->
+  <div class="stat-row">
+    <div class="stat-card">
+      <div class="label">Total Trees</div>
+      <div class="value" id="sc-trees">248</div>
+      <div class="change up">↑ 12 planted this month</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Total Fruits</div>
+      <div class="value" id="sc-fruits">1,842</div>
+      <div class="change up">↑ 8.4% from last season</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Ready to Harvest</div>
+      <div class="value" id="sc-ready" style="color:#3B6D11">394</div>
+      <div class="change" style="color:#3B6D11">⬤ Action needed</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Active Workers</div>
+      <div class="value" id="sc-workers">18</div>
+      <div class="change" style="color:var(--color-text-secondary)">across 5 zones</div>
+    </div>
+  </div>
+
+  <!-- ROW 2: harvest trend + fruit status -->
+  <div class="row2">
+    <div class="card">
+      <div class="card-title">Harvest trend — last 6 months</div>
+      <div class="chart-wrap" style="height:180px"><canvas id="harvestChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Fruit status breakdown</div>
+      <div class="chart-wrap" style="height:180px"><canvas id="donutChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ROW 3: categories + zones + timeline -->
+  <div class="row3">
+    <div class="card">
+      <div class="card-title">Trees by category</div>
+      <div id="catBars"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Zone overview</div>
+      <table class="zone-table">
+        <thead><tr><th>Zone</th><th>Trees</th><th>Workers</th><th>Status</th></tr></thead>
+        <tbody id="zoneTbl"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">Recent activity</div>
+      <div class="timeline" id="activityLog"></div>
+    </div>
+  </div>
+
+  <!-- ROW 4: health + worker distribution -->
+  <div class="row2" style="grid-template-columns:1fr 1.4fr">
+    <div class="card">
+      <div class="card-title">Tree health indicators</div>
+      <div id="healthRows"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Worker distribution by plantation</div>
+      <div class="chart-wrap" style="height:160px"><canvas id="workerChart"></canvas></div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+const textColor = isDark ? '#c2c0b6' : '#73726c';
+const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+
+Chart.defaults.font.family = 'var(--font-sans)';
+Chart.defaults.font.size = 11;
+
+// HARVEST TREND
+new Chart(document.getElementById('harvestChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Oct','Nov','Dec','Jan','Feb','Mar'],
+    datasets:[
+      {label:'Harvested',data:[210,310,280,410,380,394],backgroundColor:'#639922',borderRadius:3,barPercentage:.5},
+      {label:'Growing',data:[180,220,250,300,320,410],backgroundColor:isDark?'rgba(99,153,34,.25)':'rgba(99,153,34,.15)',borderRadius:3,barPercentage:.5}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{ticks:{color:textColor},grid:{display:false}},
+      y:{ticks:{color:textColor},grid:{color:gridColor},border:{display:false}}
+    }
+  }
+});
+
+// DONUT
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data:{
+    labels:['Ready','Growing','Harvested'],
+    datasets:[{data:[394,928,520],backgroundColor:['#639922','#BA7517','#185FA5'],borderWidth:0,hoverOffset:6}]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,cutout:'68%',
+    plugins:{legend:{display:false}},
+  },
+  plugins:[{
+    id:'center',
+    beforeDraw(chart){
+      const {ctx,chartArea:{left,right,top,bottom}}=chart;
+      const cx=(left+right)/2, cy=(top+bottom)/2;
+      ctx.save();
+      ctx.font='500 20px var(--font-sans)';
+      ctx.fillStyle=isDark?'#c2c0b6':'#3d3d3a';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('1,842',cx,cy-7);
+      ctx.font='11px var(--font-sans)';
+      ctx.fillStyle=textColor;
+      ctx.fillText('total fruits',cx,cy+11);
+      ctx.restore();
+    }
+  }]
+});
+
+// CATEGORY BARS
+const cats=[{name:'Mango',count:82,color:'#EF9F27'},{name:'Durian',count:64,color:'#639922'},{name:'Rambutan',count:55,color:'#D85A30'},{name:'Longan',count:47,color:'#3B8BD4'}];
+const catMax=82;
+const catEl=document.getElementById('catBars');
+cats.forEach(c=>{
+  catEl.innerHTML+=`<div class="fruit-bar-row">
+    <div class="fruit-bar-label">${c.name}</div>
+    <div class="fruit-bar-track"><div class="fruit-bar-fill" style="width:${Math.round(c.count/catMax*100)}%;background:${c.color}"></div></div>
+    <div class="fruit-bar-count">${c.count}</div>
+  </div>`;
+});
+
+// ZONE TABLE
+const zones=[
+  {name:'A-1',plantation:'North',trees:52,workers:4,status:'active'},
+  {name:'A-2',plantation:'North',trees:46,workers:3,status:'active'},
+  {name:'B-1',plantation:'South',trees:38,workers:4,status:'warning'},
+  {name:'B-2',plantation:'South',trees:61,workers:4,status:'active'},
+  {name:'C-1',plantation:'East',trees:51,workers:3,status:'low'},
+];
+const statusMap={active:['pill-green','Active'],warning:['pill-amber','Low water'],low:['pill-blue','Seedling']};
+const zTbl=document.getElementById('zoneTbl');
+zones.forEach(z=>{
+  const [cls,lbl]=statusMap[z.status];
+  zTbl.innerHTML+=`<tr>
+    <td><strong>Zone ${z.name}</strong><br><span style="font-size:11px;color:var(--color-text-secondary)">${z.plantation}</span></td>
+    <td>${z.trees}</td>
+    <td>${z.workers}</td>
+    <td><span class="pill ${cls}">${lbl}</span></td>
+  </tr>`;
+});
+
+// ACTIVITY
+const acts=[
+  {color:'#639922',text:'<strong>18 mangoes</strong> marked ready in Zone A-1'},
+  {color:'#EF9F27',text:'Worker <strong>Sophea</strong> logged harvest — 42 kg'},
+  {color:'#185FA5',text:'<strong>Zone B-1</strong> flagged — irrigation needed'},
+  {color:'#3B8BD4',text:'6 new trees planted in Zone C-1'},
+  {color:'#639922',text:'Harvest report exported for Q1'},
+];
+const aEl=document.getElementById('activityLog');
+acts.forEach(a=>{
+  aEl.innerHTML+=`<div class="tl-item">
+    <div class="tl-dot" style="background:${a.color}"></div>
+    <div class="tl-text">${a.text}</div>
+  </div>`;
+});
+
+// HEALTH
+const health=[
+  {icon:'💧',label:'Avg soil moisture',val:'68%',ok:true},
+  {icon:'🌡',label:'Avg canopy temp',val:'31°C',ok:true},
+  {icon:'🐛',label:'Pest alerts active',val:'2',ok:false},
+  {icon:'✂️',label:'Pruning overdue',val:'7 trees',ok:false},
+];
+const hEl=document.getElementById('healthRows');
+health.forEach(h=>{
+  hEl.innerHTML+=`<div class="status-row">
+    <div class="status-icon" style="background:var(--color-background-secondary)">${h.icon}</div>
+    <div class="status-label">${h.label}</div>
+    <div class="status-val" style="color:${h.ok?'#3B6D11':'#A32D2D'}">${h.val}</div>
+  </div>`;
+});
+
+// WORKER CHART
+new Chart(document.getElementById('workerChart'), {
+  type:'bar',
+  data:{
+    labels:['North','South','East'],
+    datasets:[
+      {label:'Admin',data:[2,1,1],backgroundColor:'#185FA5',borderRadius:4,barPercentage:.55},
+      {label:'Worker',data:[5,8,1],backgroundColor:'#85B7EB',borderRadius:4,barPercentage:.55}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{ticks:{color:textColor},grid:{display:false},stacked:true},
+      y:{ticks:{color:textColor,stepSize:2},grid:{color:gridColor},border:{display:false},stacked:true}
+    }
+  }
+});
+</script>

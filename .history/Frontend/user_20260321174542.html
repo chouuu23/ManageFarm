@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>User Management</title>
+
+<!-- ✅ USE SHARED CSS -->
+<link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+<!-- ✅ COMPONENTS -->
+<div id="sidebar-container"></div>
+
+<div class="main">
+
+    <div id="header-container"></div>
+
+    <h1>👤 User Management</h1>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Zone</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="userTable"></tbody>
+    </table>
+
+</div>
+
+<div id="footer-container"></div>
+
+<!-- ✅ LOAD COMPONENTS -->
+<script src="js/loadComponents.js"></script>
+
+<script>
+
+const token = localStorage.getItem("access");
+
+
+
+function loadUsers(){
+    fetch("http://127.0.0.1:8000/api/api_users/") {
+        headers:{
+            "Authorization": "Bearer " + token
+        }
+    })
+    .then(res => res.json())
+    .then(data => {
+
+        let table = document.getElementById("userTable");
+        table.innerHTML = "";
+
+        data.forEach(u => {
+            table.innerHTML += `
+            <tr>
+                <td>${u.id}</td>
+                <td>${u.username}</td>
+                <td>${u.email}</td>
+                <td>${u.is_staff ? "Admin" : "Worker"}</td>
+                <td>-</td>
+                <td>
+                    <button>Edit</button>
+                </td>
+            </tr>`;
+        });
+    });
+}
+
+loadUsers();
+
+/* LOAD USERS */
+async function loadUsers(){
+    let res = await fetch("http://127.0.0.1:8000/api/users/", {
+        headers:{
+            "Authorization":"Bearer " + token
+        }
+    });
+
+    let data = await res.json();
+
+    let table = document.getElementById("userTable");
+    table.innerHTML = "";
+
+    data.forEach(user => {
+        table.innerHTML += `
+        <tr>
+            <td>${user.id}</td>
+            <td>${user.username}</td>
+            <td>${user.email}</td>
+            <td>${user.role}</td>
+            <td>${user.zone || "-"}</td>
+            <td>
+                <button class="btn btn-delete" onclick="deleteUser(${user.id})">
+                    Delete
+                </button>
+            </td>
+        </tr>`;
+    });
+}
+
+/* DELETE USER */
+async function deleteUser(id){
+    if(!confirm("Delete this user?")) return;
+
+    await fetch(`http://127.0.0.1:8000/api/users/${id}/`, {
+        method:"DELETE",
+        headers:{
+            "Authorization":"Bearer " + token
+        }
+    });
+
+    loadUsers();
+}
+
+/* INIT */
+loadUsers();
+
+</script>
+
+</body>
+</html>

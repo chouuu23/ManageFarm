@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>User Management</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        /* ADD BUTTON */
+        .btn-add {
+            background: #28a745;
+            color: white;
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-bottom: 12px;
+        }
+
+        .btn-add:hover {
+            background: #1e7e34;
+        }
+
+        /* DELETE BUTTON */
+        .btn-delete {
+            background: #ff4d4d;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .btn-delete:hover {
+            background: #cc0000;
+        }
+
+        /* MODAL */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content {
+            background: white;
+            width: 320px;
+            margin: 10% auto;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .modal input,
+        .modal select {
+            width: 90%;
+            margin: 8px 0;
+            padding: 6px;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <div id="sidebar-container"></div>
+
+
+    <head>
+        <meta charset="UTF-8">
+        <title>User Management</title>
+
+        <link rel="stylesheet" href="style.css">
+
+        <style>
+            body {
+                font-family: Arial;
+            }
+
+            .btn-add {
+                background: #28a745;
+                color: white;
+                padding: 8px 14px;
+                border: none;
+                border-radius: 6px;
+                cursor: pointer;
+                margin-bottom: 12px;
+            }
+
+            .btn-add:hover {
+                background: #1e7e34;
+            }
+
+            .btn-delete {
+                background: #ff4d4d;
+                color: white;
+                border: none;
+                padding: 6px 12px;
+                border-radius: 6px;
+                cursor: pointer;
+            }
+
+            .btn-delete:hover {
+                background: #cc0000;
+            }
+
+            .sort-btn {
+                margin-right: 8px;
+                padding: 6px 10px;
+                border: none;
+                border-radius: 5px;
+                cursor: pointer;
+                background: #007bff;
+                color: white;
+            }
+
+            .sort-btn:hover {
+                background: #0056b3;
+            }
+
+            /* MODAL */
+            .modal {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.5);
+            }
+
+            .modal-content {
+                background: white;
+                width: 320px;
+                margin: 10% auto;
+                padding: 20px;
+                border-radius: 10px;
+                text-align: center;
+            }
+
+            .modal input,
+            .modal select {
+                width: 90%;
+                margin: 8px 0;
+                padding: 6px;
+            }
+        </style>
+
+    </head>
+
+    <body>
+
+        <div id="sidebar-container"></div>
+
+        <div class="main">
+
+            ```
+            <div id="header-container"></div>
+
+            <h1>👤 User Management</h1>
+
+            <!-- ADD USER -->
+            <button class="btn-add" onclick="openModal()">+ Add User</button>
+
+            <!-- SORT BUTTONS -->
+            <!-- FILTER -->
+            <div style="margin-bottom:15px;">
+
+                <select id="filterPlantation" onchange="applyFilters()">
+                    <option value="">All Plantation</option>
+                </select>
+
+                <select id="filterZone" onchange="applyFilters()">
+                    <option value="">All Zone</option>
+                </select>
+
+                <select id="filterOrgan" onchange="applyFilters()">
+                    <option value="">All Organ</option>
+                </select>
+
+                <button onclick="resetFilters()">Reset</button>
+
+            </div>
+
+            <!-- TABLE -->
+            <table border="1" width="100%" cellpadding="8">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Plantation</th>
+                        <th>Zone</th>
+                        <th>Organ</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="userTable"></tbody>
+            </table>
+            ```
+
+        </div>
+
+        <div id="footer-container"></div>
+
+        <!-- MODAL -->
+
+        <div id="userModal" class="modal">
+            <div class="modal-content">
+                <h2>Add User</h2>
+
+                ```
+                <input type="text" id="username" placeholder="Username">
+                <input type="email" id="email" placeholder="Email">
+                <input type="password" id="password" placeholder="Password">
+
+                <select id="plantation">
+                    <option value="">Select Plantation</option>
+                </select>
+
+                <select id="zone">
+                    <option value="">Select Zone</option>
+                </select>
+
+                <select id="organ">
+                    <option value="">Select Organ</option>
+                </select>
+
+                <br>
+                <button onclick="createUser()">Create</button>
+                <button onclick="closeModal()">Cancel</button>
+            </div>
+            ```
+
+        </div>
+
+        <script src="js/loadComponents.js"></script>
+
+        <script>
+
+            const API = "http://127.0.0.1:8000/api";
+            const token = localStorage.getItem("access");
+
+            let usersData = [];
+            let sortDirection = {};
+
+            /* LOAD USERS */
+            async function loadUsers() {
+                try {
+                    const res = await fetch(`${API}/users/`, {
+                        headers: { "Authorization": "Bearer " + token }
+                    });
+
+                    const data = await res.json();
+                    usersData = data;
+
+                    renderUsers(usersData);
+                    loadFilterOptions();
+                } catch (err) {
+                    console.error(err);
+                    alert("Error loading users");
+                }
+            }
+
+            /* RENDER USERS */
+            function renderUsers(data) {
+                const table = document.getElementById("userTable");
+                table.innerHTML = "";
+
+                data.forEach(user => {
+                    table.innerHTML += `
+        <tr>
+            <td>${user.id}</td>
+            <td>${user.username}</td>
+            <td>${user.email}</td>
+            <td>${user.role}</td>
+            <td>${user.plantation || "-"}</td>
+            <td>${user.zone || "-"}</td>
+            <td>${user.organ || "-"}</td>
+            <td>
+                ${user.role === "Super Admin"
+                            ? "<span style='color:gray'>Protected</span>"
+                            : `<button class="btn-delete" onclick="deleteUser(${user.id})">Delete</button>`
+                        }
+            </td>
+        </tr>`;
+                });
+            }
+
+            /* SORT */
+            function sortUsers(field) {
+                sortDirection[field] = !sortDirection[field];
+
+                const sorted = [...usersData].sort((a, b) => {
+                    const valA = (a[field] || "").toLowerCase();
+                    const valB = (b[field] || "").toLowerCase();
+
+                    return sortDirection[field]
+                        ? valA.localeCompare(valB)
+                        : valB.localeCompare(valA);
+                });
+
+                renderUsers(sorted);
+            }
+
+            /* DELETE USER */
+            async function deleteUser(id) {
+                if (!confirm("Delete this user?")) return;
+
+                try {
+                    const res = await fetch(`${API}/users/${id}/`, {
+                        method: "DELETE",
+                        headers: { "Authorization": "Bearer " + token }
+                    });
+
+                    const data = await res.json();
+
+                    if (res.ok) {
+                        alert("Deleted");
+                        loadUsers();
+                    } else {
+                        alert(data.error);
+                    }
+
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+
+            /* MODAL */
+            function openModal() {
+                document.getElementById("userModal").style.display = "block";
+
+                loadPlantations();   // ✅ NEW
+                loadZones();
+                loadOrgans();        // ✅ NEW
+            }
+
+            function closeModal() {
+                document.getElementById("userModal").style.display = "none";
+            }
+
+            /* LOAD ZONES */
+            async function loadZones() {
+                const res = await fetch(`${API}/zones/`, {
+                    headers: { "Authorization": "Bearer " + token }
+                });
+
+                const data = await res.json();
+
+                const select = document.getElementById("zone");
+                select.innerHTML = `<option value="">Select Zone</option>`;
+
+                data.forEach(z => {
+                    select.innerHTML += `
+    <option value="${z.id}">
+        Zone ${z.name} - ${z.plantation_name}
+    </option>
+`;
+                });
+            }
+
+            /* CREATE USER */
+            async function createUser() {
+
+                const username = document.getElementById("username").value;
+                const email = document.getElementById("email").value;
+                const password = document.getElementById("password").value;
+                const zone = document.getElementById("zone").value;
+
+                if (!username || !email || !password) {
+                    alert("Fill all fields");
+                    return;
+                }
+
+                try {
+                    const res = await fetch(`${API}/register/`, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": "Bearer " + token
+                        },
+                        body: JSON.stringify({ username, email, password, zone })
+                    });
+
+                    const data = await res.json();
+
+                    if (res.ok) {
+                        alert("User created");
+                        closeModal();
+                        loadUsers();
+                    } else {
+                        alert(data.error);
+                    }
+
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+
+            /* INIT */
+            loadUsers();
+            /* LOAD FILTER OPTIONS */
+            function loadFilterOptions() {
+                const plantationSet = new Set();
+                const zoneSet = new Set();
+                const organSet = new Set();
+
+                usersData.forEach(u => {
+                    if (u.plantation && u.plantation !== "-") plantationSet.add(u.plantation);
+                    if (u.zone && u.zone !== "-") zoneSet.add(u.zone);
+                    if (u.organ && u.organ !== "-") organSet.add(u.organ);
+                });
+
+                const p = document.getElementById("filterPlantation");
+                const z = document.getElementById("filterZone");
+                const o = document.getElementById("filterOrgan");
+
+                p.innerHTML = `<option value="">All Plantation</option>`;
+                z.innerHTML = `<option value="">All Zone</option>`;
+                o.innerHTML = `<option value="">All Organ</option>`;
+
+                plantationSet.forEach(v => p.innerHTML += `<option>${v}</option>`);
+                zoneSet.forEach(v => z.innerHTML += `<option>${v}</option>`);
+                organSet.forEach(v => o.innerHTML += `<option>${v}</option>`);
+            }
+
+
+            /* APPLY FILTER */
+            function applyFilters() {
+
+                const plantation = document.getElementById("filterPlantation").value;
+                const zone = document.getElementById("filterZone").value;
+                const organ = document.getElementById("filterOrgan").value;
+
+                const filtered = usersData.filter(u => {
+
+                    return (!plantation || u.plantation === plantation) &&
+                        (!zone || u.zone === zone) &&
+                        (!organ || u.organ === organ);
+
+                });
+
+                renderUsers(filtered);
+            }
+
+
+            /* RESET FILTER */
+            function resetFilters() {
+                document.getElementById("filterPlantation").value = "";
+                document.getElementById("filterZone").value = "";
+                document.getElementById("filterOrgan").value = "";
+
+                renderUsers(usersData);
+            }
+        </script>
+
+    </body>
+
+</html>
+
+
+<div id="footer-container"></div>
+
+
+
+<script src="js/loadComponents.js"></script>
+<!-- 
+<script>
+
+const API = "http://127.0.0.1:8000/api";
+const token = localStorage.getItem("access");
+
+/* =========================
+   LOAD USERS
+========================= */
+async function loadUsers(){
+    try{
+        const res = await fetch(`${API}/users/`, {
+            headers:{ "Authorization":"Bearer " + token }
+        });
+
+        if(!res.ok) throw new Error("Failed to load users");
+
+        const data = await res.json();
+
+        const table = document.getElementById("userTable");
+        table.innerHTML = "";
+
+        data.forEach(user => {
+            table.innerHTML += `
+            <tr>
+                <td>${user.id}</td>
+                <td>${user.username}</td>
+                <td>${user.email}</td>
+                <td>${user.role}</td>
+                <td>${user.plantation || "-"}</td>
+                <td>${user.zone || "-"}</td>
+                <td>${user.organ || "-"}</td>
+                <td>
+                    ${
+                        user.role === "Super Admin"
+                        ? "<span style='color:gray'>Protected</span>"
+                        : `<button class="btn-delete" onclick="deleteUser(${user.id})">Delete</button>`
+                    }
+                </td>
+            </tr>`;
+        });
+
+    }catch(err){
+        console.error(err);
+        alert("Error loading users");
+    }
+}
+
+
+/* =========================
+   DELETE USER
+========================= */
+async function deleteUser(id){
+    if(!confirm("Are you sure you want to delete this user?")) return;
+
+    try{
+        const res = await fetch(`${API}/users/${id}/`, {
+            method:"DELETE",
+            headers:{ "Authorization":"Bearer " + token }
+        });
+
+        const data = await res.json();
+
+        if(res.ok){
+            alert(data.message || "User deleted");
+            loadUsers();
+        }else{
+            alert(data.error || "Delete failed");
+        }
+
+    }catch(err){
+        console.error(err);
+        alert("Error deleting user");
+    }
+}
+
+
+/* =========================
+   MODAL CONTROL
+========================= */
+function openModal(){
+    document.getElementById("userModal").style.display = "block";
+    loadZones();
+}
+
+function closeModal(){
+    document.getElementById("userModal").style.display = "none";
+}
+
+
+/* =========================
+   LOAD ZONES
+========================= */
+async function loadZones(){
+    try{
+        const res = await fetch(`${API}/zones/`, {
+            headers:{ "Authorization":"Bearer " + token }
+        });
+
+        const data = await res.json();
+
+        const select = document.getElementById("zone");
+        select.innerHTML = `<option value="">Select Zone</option>`;
+
+        data.forEach(z => {
+            select.innerHTML += `<option value="${z.id}">${z.name}</option>`;
+        });
+
+    }catch(err){
+        console.error(err);
+        alert("Error loading zones");
+    }
+}
+
+
+/* =========================
+   CREATE USER
+========================= */
+async function createUser(){
+
+    const username = document.getElementById("username").value;
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+    const zone = document.getElementById("zone").value;
+
+    if(!username || !email || !password){
+        alert("Please fill all fields");
+        return;
+    }
+
+    try{
+        const res = await fetch(`${API}/register/`, {
+            method:"POST",
+            headers:{
+                "Content-Type":"application/json",
+                "Authorization":"Bearer " + token
+            },
+            body: JSON.stringify({
+                username,
+                email,
+                password,
+                zone
+            })
+        });
+
+        const data = await res.json();
+
+        if(res.ok){
+            alert("User created");
+            closeModal();
+            loadUsers();
+        }else{
+            alert(data.error || "Create failed");
+        }
+
+    }catch(err){
+        console.error(err);
+        alert("Error creating user");
+    }
+}
+
+
+/* =========================
+   INIT
+========================= */
+loadUsers();
+
+</script> -->
+
+</body>
+
+</html>

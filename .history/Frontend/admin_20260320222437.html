@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard</title>
+    <style>
+        body { margin:0; font-family:Arial; background:#f4f6f9; }
+
+        .sidebar {
+            width:220px; height:100vh;
+            background:#1e293b; color:white;
+            position:fixed;
+        }
+        .sidebar h2 { text-align:center; padding:20px; }
+        .sidebar a {
+            display:block; padding:12px;
+            color:white; text-decoration:none;
+        }
+        .sidebar a:hover { background:#334155; }
+
+        .main { margin-left:220px; padding:20px; }
+
+        /* HEADER */
+        .header {
+            background: linear-gradient(90deg, #2563eb, #10b981);
+            color:white;
+            padding:25px;
+            border-radius:15px;
+            text-align:center;
+            margin-bottom:20px;
+        }
+
+        /* CARDS */
+        .cards {
+            display:flex;
+            gap:15px;
+            margin-bottom:20px;
+        }
+
+        .card {
+            flex:1;
+            background:white;
+            padding:20px;
+            border-radius:10px;
+            text-align:center;
+            font-weight:bold;
+        }
+
+        /* ACCORDION */
+        .zone {
+            background:white;
+            border-radius:10px;
+            margin-bottom:15px;
+            overflow:hidden;
+        }
+
+        .zone-header {
+            padding:15px;
+            background:#e2e8f0;
+            cursor:pointer;
+            font-weight:bold;
+        }
+
+        .zone-content {
+            display:none;
+            padding:10px;
+        }
+
+        table {
+            width:100%;
+            border-collapse:collapse;
+        }
+
+        th {
+            background:#3b82f6;
+            color:white;
+        }
+
+        th, td {
+            padding:10px;
+            text-align:center;
+        }
+
+        button {
+            padding:5px 10px;
+            border:none;
+            border-radius:5px;
+            cursor:pointer;
+        }
+
+        .logout {
+            background:red;
+            color:white;
+            margin:10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>🌳 TreeSys</h2>
+    <a href="#">Dashboard</a>
+    <button class="logout" onclick="logout()">Logout</button>
+</div>
+
+<div class="main">
+
+    <div class="header">
+        <h2>🌳 Tree Management System</h2>
+        <p>Admin Dashboard</p>
+    </div>
+
+    <!-- CARDS -->
+    <div class="cards">
+        <div class="card">Zones: <span id="zoneCount">0</span></div>
+        <div class="card">Trees: <span id="treeCount">0</span></div>
+    </div>
+
+    <!-- ZONE ACCORDION -->
+    <div id="zonesContainer"></div>
+
+</div>
+
+<script>
+const token = localStorage.getItem("access");
+if (!token) window.location.href = "login.html";
+
+// ================= LOAD DATA =================
+function loadData() {
+    Promise.all([
+        fetch("http://127.0.0.1:8000/api/zones/").then(r=>r.json()),
+        fetch("http://127.0.0.1:8000/api/trees/", {
+            headers: { "Authorization": "Bearer " + token }
+        }).then(r=>r.json())
+    ])
+    .then(([zones, trees]) => {
+
+        document.getElementById("zoneCount").innerText = zones.length;
+        document.getElementById("treeCount").innerText = trees.length;
+
+        let container = document.getElementById("zonesContainer");
+        container.innerHTML = "";
+
+        zones.forEach(zone => {
+
+            let zoneTrees = trees.filter(t => t.zone == zone.id);
+
+            let html = `
+                <div class="zone">
+                    <div class="zone-header" onclick="toggle(this)">
+                        ${zone.name} (${zoneTrees.length} trees)
+                    </div>
+                    <div class="zone-content">
+                        <table>
+                            <tr>
+                                <th>ID</th>
+                                <th>Tree No</th>
+                                <th>Category</th>
+                            </tr>
+            `;
+
+            zoneTrees.forEach(t => {
+                html += `
+                    <tr>
+                        <td>${t.id}</td>
+                        <td>${t.tree_number}</td>
+                        <td>${t.category_name || "-"}</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            container.innerHTML += html;
+        });
+    });
+}
+
+// ================= TOGGLE =================
+function toggle(el) {
+    let content = el.nextElementSibling;
+    content.style.display = content.style.display === "block" ? "none" : "block";
+}
+
+// ================= LOGOUT =================
+function logout() {
+    localStorage.clear();
+    window.location.href = "index.html";
+}
+
+// INIT
+loadData();
+</script>
+
+</body>
+</html>

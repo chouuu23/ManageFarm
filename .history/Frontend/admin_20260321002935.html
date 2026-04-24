@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Tree Dashboard</title>
+
+<style>
+body {
+    margin:0;
+    font-family:'Segoe UI', sans-serif;
+    background:#f1f5f9;
+}
+
+/* SIDEBAR */
+.sidebar {
+    width:220px;
+    height:100vh;
+    background:#0f172a;
+    color:white;
+    position:fixed;
+    padding-top:20px;
+}
+.sidebar h2 { text-align:center; }
+.sidebar a, .sidebar button {
+    display:block;
+    padding:12px;
+    color:white;
+    border:none;
+    background:none;
+    width:100%;
+    text-align:left;
+    cursor:pointer;
+}
+.sidebar a:hover, .sidebar button:hover {
+    background:#1e293b;
+}
+
+/* MAIN */
+.main {
+    margin-left:220px;
+    padding:25px;
+}
+
+/* HEADER */
+.header {
+    background:linear-gradient(90deg,#2563eb,#10b981);
+    color:white;
+    padding:35px;
+    border-radius:25px;
+    text-align:center;
+    margin-bottom:25px;
+}
+
+/* CARDS */
+.cards {
+    display:flex;
+    gap:20px;
+    margin-bottom:25px;
+}
+.card {
+    flex:1;
+    background:white;
+    padding:25px;
+    border-radius:15px;
+    text-align:center;
+    box-shadow:0 6px 15px rgba(0,0,0,0.08);
+}
+.card h2 { color:#2563eb; margin:0; }
+
+/* ZONE */
+.zone {
+    background:#e2e8f0;
+    border-radius:12px;
+    margin-bottom:12px;
+}
+.zone-header {
+    padding:15px;
+    cursor:pointer;
+    display:flex;
+    justify-content:space-between;
+}
+.zone-content {
+    display:none;
+    background:white;
+    padding:15px;
+}
+
+/* TABLE */
+table {
+    width:100%;
+    border-collapse:collapse;
+}
+th, td {
+    padding:12px;
+}
+th {
+    background:#f1f5f9;
+}
+
+/* TREE ICON */
+.tree-img {
+    width:45px;
+    height:45px;
+    border-radius:12px;
+    background:#d1fae5;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+
+/* BUTTON */
+.btn {
+    border:1px solid #3b82f6;
+    color:#3b82f6;
+    background:none;
+    padding:5px 10px;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+/* MODAL */
+#modal {
+    display:none;
+    position:fixed;
+    top:8%;
+    left:30%;
+    width:40%;
+    background:white;
+    padding:25px;
+    border-radius:15px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.2);
+    z-index:1000;
+}
+
+/* FORM */
+.form-group { margin-bottom:15px; }
+.form-group label { display:block; margin-bottom:5px; font-weight:600; }
+.form-group input, .form-group select {
+    width:100%;
+    padding:10px;
+    border-radius:8px;
+    border:1px solid #ccc;
+}
+
+/* BUTTONS */
+.btn-add {
+    background:#3b82f6;
+    color:white;
+    border:none;
+    padding:8px 12px;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+.btn-save {
+    background:#16a34a;
+    color:white;
+    border:none;
+    padding:10px 15px;
+    border-radius:8px;
+}
+
+.btn-cancel {
+    background:#ef4444;
+    color:white;
+    border:none;
+    padding:10px 15px;
+    border-radius:8px;
+}
+
+.actions { display:flex; gap:10px; }
+
+/* BRANCH */
+.branch-box {
+    border:1px solid #e5e7eb;
+    padding:10px;
+    margin:10px 0;
+    border-radius:10px;
+    background:#f9fafb;
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>🌳 TreeSys</h2>
+    <a href="#">Dashboard</a>
+
+    <!-- ADD TREE -->
+    <button onclick="openModal()">➕ Add Tree</button>
+
+    <button onclick="logout()">Logout</button>
+</div>
+
+<div class="main">
+
+    <div class="header">
+        <h1>🌳 Tree Management System</h1>
+        <p>Accordion Style View</p>
+    </div>
+
+    <div class="cards">
+        <div class="card"><h2 id="zoneCount">0</h2><p>Zones</p></div>
+        <div class="card"><h2 id="treeCount">0</h2><p>Trees</p></div>
+    </div>
+
+    <div id="zonesContainer"></div>
+
+</div>
+
+<!-- MODAL -->
+<div id="modal">
+
+<h2>🌳 Add New Tree</h2>
+
+<div class="form-group">
+<label>🌱 Tree Number</label>
+<input id="treeNumber">
+</div>
+
+<div class="form-group">
+<label>📍 Zone</label>
+<select id="zoneSelect"></select>
+</div>
+
+<div class="form-group">
+<label>🏷 Category</label>
+<select id="categorySelect"></select>
+</div>
+
+<h3>🌿 Branches</h3>
+<div id="branchesContainer"></div>
+
+<button class="btn-add" onclick="addBranch()">➕ Add Branch</button>
+
+<br><br>
+
+<div class="actions">
+<button class="btn-save" onclick="saveAll()">💾 Save</button>
+<button class="btn-cancel" onclick="closeModal()">❌ Cancel</button>
+</div>
+
+</div>
+
+<script>
+const token = localStorage.getItem("access");
+
+/* LOAD */
+function loadData(){
+fetch("http://127.0.0.1:8000/api/zones/")
+.then(r=>r.json())
+.then(zones=>{
+document.getElementById("zoneCount").innerText = zones.length;
+
+let container = document.getElementById("zonesContainer");
+container.innerHTML="";
+
+zones.forEach((z,i)=>{
+let letter = String.fromCharCode(65+i);
+container.innerHTML += `
+<div class="zone">
+<div class="zone-header" onclick="toggleZone(this)">
+<strong>Zone ${letter}</strong>
+</div>
+<div class="zone-content">Empty</div>
+</div>`;
+});
+});
+}
+
+/* TOGGLE */
+function toggleZone(el){
+let c = el.nextElementSibling;
+c.style.display = c.style.display==="block"?"none":"block";
+}
+
+/* MODAL */
+function openModal(){
+document.getElementById("modal").style.display="block";
+
+fetch("http://127.0.0.1:8000/api/zones/")
+.then(r=>r.json())
+.then(d=>{
+zoneSelect.innerHTML="";
+d.forEach(i=>zoneSelect.innerHTML+=`<option value="${i.id}">${i.name}</option>`);
+});
+
+fetch("http://127.0.0.1:8000/api/tree-categories/")
+.then(r=>r.json())
+.then(d=>{
+categorySelect.innerHTML="";
+d.forEach(i=>categorySelect.innerHTML+=`<option value="${i.id}">${i.name}</option>`);
+});
+}
+
+function closeModal(){
+document.getElementById("modal").style.display="none";
+}
+
+/* ADD STRUCTURE */
+function addBranch(){
+branchesContainer.innerHTML += `
+<div class="branch-box">
+🌿 Branch
+<div class="childContainer"></div>
+<button class="btn-add" onclick="addChild(this)">➕ Child</button>
+</div>`;
+}
+
+function addChild(btn){
+btn.previousElementSibling.innerHTML += `
+<div style="margin-top:10px;">
+🌱 Child
+<div class="fruitContainer"></div>
+<button class="btn-add" onclick="addFruit(this)">🍎 Fruit</button>
+</div>`;
+}
+
+function addFruit(btn){
+btn.previousElementSibling.innerHTML += `
+<span style="background:orange;color:white;padding:5px;margin:3px;border-radius:10px;">🍎 Fruit</span>`;
+}
+
+/* SAVE */
+async function saveAll(){
+await fetch("http://127.0.0.1:8000/api/trees/",{
+method:"POST",
+headers:{
+"Content-Type":"application/json",
+"Authorization":"Bearer "+token
+},
+body:JSON.stringify({
+tree_number:treeNumber.value,
+zone:zoneSelect.value,
+category:categorySelect.value
+})
+});
+
+alert("Saved!");
+closeModal();
+loadData();
+}
+
+/* LOGOUT */
+function logout(){
+localStorage.clear();
+location.href="index.html";
+}
+
+loadData();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Create User</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f6f9;
+            margin: 0;
+        }
+
+        .container {
+            width: 400px;
+            margin: 80px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            text-align: center;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1e40af;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>Create User</h2>
+
+    <input id="username" placeholder="Username">
+    <input id="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password">
+
+    <input id="zone" placeholder="Zone ID">
+
+    <select id="role">
+        <option value="worker">Worker</option>
+        <option value="admin">Admin</option>
+    </select>
+
+    <button onclick="createUser()">Create User</button>
+</div>
+
+<script>
+async function createUser(){
+
+    let username = document.getElementById("username").value;
+    let email = document.getElementById("email").value;
+    let password = document.getElementById("password").value;
+    let zone = document.getElementById("zone").value;
+    let role = document.getElementById("role").value;
+
+    let res = await fetch("http://127.0.0.1:8000/api/register/", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            username,
+            email,
+            password,
+            zone,
+            role
+        })
+    });
+
+    let data = await res.json();
+
+    if(res.ok){
+        alert("✅ User created successfully");
+        window.location.href = "admin.html"; // go back
+    } else {
+        alert("❌ " + data.error);
+    }
+}
+</script>
+
+</body>
+</html>

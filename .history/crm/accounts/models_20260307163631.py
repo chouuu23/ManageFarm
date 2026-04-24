@@ -1,0 +1,177 @@
+from django.db import models
+from django.utils import timezone
+from datetime import timedelta
+
+
+
+class ZoneCategory(models.Model):
+    name = models.CharField(max_length=100)
+
+    class Meta:
+        verbose_name = "Zone Category"
+        verbose_name_plural = "Zone Categories"
+
+    def __str__(self):
+        return self.name
+
+
+class Zone(models.Model):
+    category = models.ForeignKey(
+        ZoneCategory,
+        on_delete=models.CASCADE,
+        related_name="zones"
+    )
+    name = models.CharField(max_length=100)
+
+    class Meta:
+        verbose_name = "Zone"
+        verbose_name_plural = "Zones"
+
+    def __str__(self):
+        return f"{self.name} ({self.category.name})"
+
+
+class TreeCategory(models.Model):
+    name = models.CharField(max_length=100)
+
+    class Meta:
+        verbose_name = "Tree Category"
+        verbose_name_plural = "Tree Categories"
+
+    def __str__(self):
+        return self.name
+
+
+class Tree(models.Model):
+
+    zone = models.ForeignKey(
+        Zone,
+        on_delete=models.CASCADE,
+        related_name="trees"
+    )
+
+    category = models.ForeignKey(
+        TreeCategory,
+        on_delete=models.CASCADE,
+        related_name="trees"
+    )
+
+    tree_number = models.IntegerField()
+
+    planted_date = models.DateField(null=True, blank=True)
+
+    image = models.ImageField(
+        upload_to="trees/",
+        null=True,
+        blank=True
+    )
+
+    def __str__(self):
+        return f"Tree {self.tree_number}"
+
+
+# ------------------------------------------------
+# Branch
+# ------------------------------------------------
+
+class Branch(models.Model):
+
+    tree = models.ForeignKey(
+        Tree,
+        on_delete=models.CASCADE,
+        related_name="branches"
+    )
+
+    branch_number = models.IntegerField()
+
+    image = models.ImageField(
+        upload_to="branches/",
+        null=True,
+        blank=True
+    )
+
+    def __str__(self):
+        return f"Branch {self.branch_number} - Tree {self.tree.tree_number}"
+# ------------------------------------------------
+# Child Branch
+# ------------------------------------------------
+
+class ChildBranch(models.Model):
+    branch = models.ForeignKey(
+        Branch,
+        on_delete=models.CASCADE,
+        related_name="child_branches"
+    )
+
+    child_number = models.IntegerField()
+
+    class Meta:
+        verbose_name = "Child Branch"
+        verbose_name_plural = "Child Branches"
+        ordering = ["child_number"]
+
+    def fruit_count(self):
+        return self.fruits.count()
+
+    fruit_count.short_description = "Number of Fruits"
+
+    def __str__(self):
+        return f"ChildBranch {self.child_number} - Branch {self.branch.branch_number}"
+
+
+# ------------------------------------------------
+# Fruit
+# ------------------------------------------------
+
+
+
+class Fruit(models.Model):
+
+    STATUS_CHOICES = [
+        ('growing', 'Growing'),
+        ('ready', 'Ready for Harvest'),
+        ('harvested', 'Harvested'),
+    ]
+
+    child_branch = models.ForeignKey(
+        "ChildBranch",
+        on_delete=models.CASCADE,
+        related_name="fruits"
+    )
+
+    fruit_number = models.IntegerField(verbose_name="Fruit No")
+
+    start_date = models.DateField()
+
+    ripening_days = models.IntegerField(default=120)
+
+    ripening_date = models.DateField(blank=True, null=True)
+
+    harvest_status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="growing"
+    )
+
+    class Meta:
+        unique_together = ("child_branch", "fruit_number")
+
+    def save(self, *args, **kwargs):
+
+        if not self.fruit_number:
+            last_fruit = Fruit.objects.filter(
+                child_branch=self.child_branch
+            ).order_by("-fruit_number").first()
+
+            if last_fruit:
+                self.fruit_number = last_fruit.fruit_number + 1
+            else:
+                self.fruit_number = 1
+
+        if self.start_date:
+            self.ripening_date = self.start_date + timedelta(days=self.ripening_days)
+
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"Fruit {self.fruit_number} - ChildBranch {self.child_branch.id}"

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Tree Page</title>
+
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css">
+<style>
+.main { margin-left:220px; padding:25px; }
+
+.btn-add {
+    background:#10b981;
+    color:white;
+    padding:10px 15px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+}
+</style>
+
+</head>
+
+<body>
+
+<!-- Sidebar -->
+<div id="sidebar-container"></div>
+
+<div class="main">
+
+    <!-- Header -->
+    <div id="header-container"></div>
+
+    <h2>🌳 Tree Management</h2>
+
+    <!-- ADD BUTTON -->
+    <button class="btn-add" onclick="openModal()">
+        ➕ Add Tree
+    </button>
+
+    <br><br>
+
+    <!-- TREE TABLE -->
+    <table>
+        <thead>
+            <tr>
+                <th>Tree</th>
+                <th>Category</th>
+                <th>Zone</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody id="treeTable"></tbody>
+    </table>
+
+</div>
+
+<!-- MODAL (PASTE YOUR MODAL HERE) -->
+<!-- 👇 PASTE YOUR FULL MODAL HERE -->
+<div id="modal"> ... </div>
+
+<div id="footer-container"></div>
+
+<script src="js/loadComponents.js"></script>
+
+<script>
+
+const token = localStorage.getItem("access");
+
+function authFetch(url){
+    return fetch(url,{
+        headers:{ "Authorization":"Bearer " + token }
+    }).then(r=>r.json());
+}
+
+/* LOAD TREES */
+async function loadTrees(){
+    let trees = await authFetch("http://127.0.0.1:8000/api/trees/");
+    let table = document.getElementById("treeTable");
+    table.innerHTML = "";
+
+    trees.forEach(t=>{
+        table.innerHTML += `
+        <tr>
+            <td>Tree ${t.tree_number}</td>
+            <td>${t.category_name || "-"}</td>
+            <td>${t.zone}</td>
+            <td>${t.planted_date || "-"}</td>
+        </tr>`;
+    });
+}
+
+/* AFTER SAVE RELOAD */
+async function saveAll(){
+    // keep your original code here
+
+    alert("✅ Saved!");
+    closeModal();
+    loadTrees(); // 🔥 change from loadData()
+}
+
+/* INIT */
+loadTrees();
+
+</script>
+
+</body>
+</html>

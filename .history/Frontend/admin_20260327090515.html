@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TreeSystem — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+
+/* ─── RESET ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:         #f0f4f0;
+  --sidebar-bg: #16231a;
+  --sidebar-w:  220px;
+  --accent:     #3d7a4f;
+  --accent-lt:  #e6f2ea;
+  --accent-2:   #6ab187;
+  --white:      #ffffff;
+  --text:       #1a2b1e;
+  --muted:      #7a9282;
+  --border:     #dce8df;
+  --shadow:     0 2px 12px rgba(20,40,25,.07);
+  --radius:     13px;
+  --green:      #16a34a;
+  --amber:      #d97706;
+  --red:        #dc2626;
+}
+
+html, body { height: 100%; font-family: 'Plus Jakarta Sans', sans-serif; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+}
+
+/* ════════════════════════════
+   SIDEBAR  (your original HTML, styled up)
+════════════════════════════ */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--sidebar-bg);
+  min-height: 100vh;
+  position: fixed;
+  left: 0; top: 0; bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 28px 14px 24px;
+  z-index: 100;
+}
+
+.sidebar-top { display: flex; flex-direction: column; gap: 28px; }
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: .2px;
+  padding: 0 8px 20px;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+
+.logo span { color: var(--accent-2); }
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: rgba(255,255,255,.55);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background .18s, color .18s;
+}
+
+.nav-item:hover {
+  background: rgba(255,255,255,.07);
+  color: #fff;
+}
+
+.nav-item.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.sidebar-bottom { padding: 0 4px; }
+
+.logout-btn {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.1);
+  background: transparent;
+  color: rgba(255,255,255,.45);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: background .18s, color .18s;
+}
+
+.logout-btn:hover {
+  background: rgba(220,50,50,.15);
+  color: #f87171;
+  border-color: rgba(220,50,50,.2);
+}
+
+/* ════════════════════════════
+   MAIN CONTENT
+════════════════════════════ */
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  padding: 32px 28px;
+  min-height: 100vh;
+}
+
+/* ── HEADER ── */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28px;
+  animation: fadeUp .4s both;
+}
+
+.page-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.page-title span { color: var(--accent); }
+
+.page-sub {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.date-pill {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 6px 16px;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-weight: 500;
+  box-shadow: var(--shadow);
+}
+
+/* ── STAT CARDS ── */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px 20px;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  transition: transform .2s, box-shadow .2s;
+  animation: fadeUp .4s both;
+}
+
+.stat-card:nth-child(1){ animation-delay:.05s }
+.stat-card:nth-child(2){ animation-delay:.1s }
+.stat-card:nth-child(3){ animation-delay:.15s }
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(20,40,25,.11);
+}
+
+.stat-icon {
+  width: 46px; height: 46px;
+  border-radius: 12px;
+  background: var(--accent-lt);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 21px;
+  flex-shrink: 0;
+}
+
+.stat-val {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+}
+
+.stat-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  margin-top: 4px;
+}
+
+/* ── GRID ── */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+/* ── PANEL ── */
+.panel {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  animation: fadeUp .4s .2s both;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-head h3 {
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.chip {
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--accent-lt);
+  color: var(--accent);
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+
+.panel-body { padding: 14px; }
+
+/* ── ROW ITEM ── */
+.row-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 13px;
+  border-radius: 9px;
+  margin-bottom: 7px;
+  cursor: pointer;
+  background: var(--bg);
+  border: 1px solid transparent;
+  transition: all .18s;
+}
+
+.row-item:last-of-type { margin-bottom: 0; }
+
+.row-item:hover {
+  background: var(--accent-lt);
+  border-color: var(--border);
+}
+
+.row-item .rname {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.row-item .rtag {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-lt);
+  border: 1px solid var(--border);
+  padding: 2px 10px;
+  border-radius: 20px;
+}
+
+/* ── DETAIL PILLS ── */
+.detail-row {
+  display: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 13px 4px;
+  margin-bottom: 7px;
+}
+
+.detail-row.open { display: flex; }
+
+.pill {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 13px;
+  border-radius: 20px;
+  background: var(--white);
+  border: 1px solid var(--border);
+}
+
+.pill.total    { color: var(--accent); }
+.pill.ready    { color: var(--green); }
+.pill.growing  { color: var(--amber); }
+.pill.harvested{ color: var(--red); }
+
+/* ── PLANTATION GROUP ── */
+.plant-group { margin-bottom: 14px; }
+.plant-group:last-child { margin-bottom: 0; }
+
+.plant-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .7px;
+  color: var(--muted);
+  padding: 0 4px 7px;
+}
+
+/* ── MISC ── */
+.empty { text-align:center; color:var(--muted); font-size:13px; padding:22px; }
+
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(12px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:10px; }
+
+</style>
+</head>
+<body>
+
+<!-- ══ YOUR ORIGINAL SIDEBAR ══ -->
+<div id="sidebar"></div>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+
+  <!-- HEADER -->
+  <div id="header-container"></div>
+
+  <div class="page-header">
+    <div>
+      <div class="page-title">Admin <span>Dashboard</span></div>
+      <div class="page-sub">Real-time summary of your plantation</div>
+    </div>
+    <div class="date-pill" id="datePill">—</div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-icon">👤</div>
+      <div>
+        <div class="stat-val" id="userCount">—</div>
+        <div class="stat-label">Users</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">📍</div>
+      <div>
+        <div class="stat-val" id="zoneCount">—</div>
+        <div class="stat-label">Zones</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🌳</div>
+      <div>
+        <div class="stat-val" id="treeCount">—</div>
+        <div class="stat-label">Trees</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANELS -->
+  <div class="grid">
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>🌳 Tree Categories</h3>
+        <span class="chip" id="catChip">—</span>
+      </div>
+      <div class="panel-body" id="categoryBox">
+        <div class="empty">Loading…</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>📍 Zones</h3>
+        <span class="chip" id="zoneChip">—</span>
+      </div>
+      <div class="panel-body" id="zoneBox">
+        <div class="empty">Loading…</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FOOTER -->
+  <div id="footer-container"></div>
+
+</div>
+
+<script src="js/loadComponents.js"></script>
+
+
+
+<script>
+
+/* DATE */
+document.getElementById('datePill').textContent =
+  new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+const token = localStorage.getItem("access");
+
+function authFetch(url){
+  return fetch(url,{ headers:{"Authorization":"Bearer "+token} }).then(r=>r.json());
+}
+
+function animateCount(el, target){
+  let n = 0, step = Math.ceil(target/30);
+  const t = setInterval(()=>{
+    n = Math.min(n+step, target);
+    el.textContent = n;
+    if(n >= target) clearInterval(t);
+  }, 30);
+}
+
+async function loadDashboard(){
+  try{
+    const [users, zones, trees, categories] = await Promise.all([
+      authFetch("http://127.0.0.1:8000/api/users/"),
+      authFetch("http://127.0.0.1:8000/api/zones/"),
+      authFetch("http://127.0.0.1:8000/api/trees/"),
+      authFetch("http://127.0.0.1:8000/api/tree-categories/")
+    ]);
+
+    animateCount(document.getElementById("userCount"), users.length);
+    animateCount(document.getElementById("zoneCount"), zones.length);
+    animateCount(document.getElementById("treeCount"), trees.length);
+
+    /* CATEGORIES */
+    const catBox = document.getElementById("categoryBox");
+    catBox.innerHTML = "";
+    document.getElementById("catChip").textContent = categories.length+" types";
+
+    categories.forEach(cat => {
+      const count = trees.filter(t => t.category == cat.id).length;
+      const row = document.createElement("div");
+      row.className = "row-item";
+      row.innerHTML = `<span class="rname">🌿 ${cat.name}</span><span class="rtag">${count} trees</span>`;
+
+      const detail = document.createElement("div");
+      detail.className = "detail-row";
+
+      row.onclick = () => toggleDetail(cat.id, detail);
+      catBox.appendChild(row);
+      catBox.appendChild(detail);
+    });
+
+    /* ZONES */
+    const zoneBox = document.getElementById("zoneBox");
+    zoneBox.innerHTML = "";
+    document.getElementById("zoneChip").textContent = zones.length+" zones";
+
+    const grouped = {};
+    zones.forEach(z => {
+      const key = z.plantation_name || z.plantation || "Unknown";
+      (grouped[key] = grouped[key]||[]).push(z);
+    });
+
+    Object.keys(grouped).forEach(plantation => {
+      const grp = document.createElement("div");
+      grp.className = "plant-group";
+      grp.innerHTML = `<div class="plant-label">🌱 ${plantation}</div>`;
+      grouped[plantation].forEach(zone => {
+        const workers = users.filter(u => u.zone===zone.name && u.plantation===plantation).length;
+        const row = document.createElement("div");
+        row.className = "row-item";
+        row.innerHTML = `<span class="rname">📌 Zone ${zone.name}</span><span class="rtag">${workers} workers</span>`;
+        grp.appendChild(row);
+      });
+      zoneBox.appendChild(grp);
+    });
+
+  }catch(err){
+    console.error("Dashboard Error:", err);
+    loadDemo();
+  }
+}
+
+async function toggleDetail(catId, detail){
+  if(detail.classList.contains("open")){ detail.classList.remove("open"); return; }
+  detail.classList.add("open");
+  detail.innerHTML = `<div class="pill total">Loading…</div>`;
+  try{
+    const [trees, fruits] = await Promise.all([
+      authFetch("http://127.0.0.1:8000/api/trees/"),
+      authFetch("http://127.0.0.1:8000/api/fruits/")
+    ]);
+    const nums = trees.filter(t=>t.category==catId).map(t=>t.tree_number);
+    const rel  = fruits.filter(f=>nums.includes(f.tree_number));
+    const s = st => rel.filter(f=>f.harvest_status===st).length;
+    detail.innerHTML = `
+      <div class="pill total">📊 Total: ${rel.length}</div>
+      <div class="pill ready">🟢 Ready: ${s("ready")}</div>
+      <div class="pill growing">🟡 Growing: ${s("growing")}</div>
+      <div class="pill harvested">🔴 Harvested: ${s("harvested")}</div>`;
+  }catch{
+    detail.innerHTML = `<div class="pill total">⚠️ Error</div>`;
+  }
+}
+
+/* DEMO fallback when API offline */
+function loadDemo(){
+  animateCount(document.getElementById("userCount"), 24);
+  animateCount(document.getElementById("zoneCount"), 8);
+  animateCount(document.getElementById("treeCount"), 312);
+  document.getElementById("catChip").textContent = "4 types";
+  document.getElementById("zoneChip").textContent = "8 zones";
+
+  const catBox = document.getElementById("categoryBox");
+  catBox.innerHTML = "";
+  [{name:"Durian",count:104},{name:"Mango",count:88},{name:"Rambutan",count:75},{name:"Coconut",count:45}]
+  .forEach(c=>{
+    const row = document.createElement("div");
+    row.className = "row-item";
+    row.innerHTML = `<span class="rname">🌿 ${c.name}</span><span class="rtag">${c.count} trees</span>`;
+    const detail = document.createElement("div");
+    detail.className = "detail-row";
+    row.onclick = ()=>{
+      if(detail.classList.contains("open")){ detail.classList.remove("open"); return; }
+      detail.classList.add("open");
+      detail.innerHTML = `
+        <div class="pill total">📊 Total: 32</div>
+        <div class="pill ready">🟢 Ready: 12</div>
+        <div class="pill growing">🟡 Growing: 15</div>
+        <div class="pill harvested">🔴 Harvested: 5</div>`;
+    };
+    catBox.appendChild(row);
+    catBox.appendChild(detail);
+  });
+
+  const zoneBox = document.getElementById("zoneBox");
+  zoneBox.innerHTML = "";
+  const plants = {"Orchard A":[{name:"A1",w:3},{name:"A2",w:4}],"Orchard B":[{name:"B1",w:2},{name:"B2",w:5},{name:"B3",w:3}]};
+  Object.keys(plants).forEach(p=>{
+    const grp = document.createElement("div");
+    grp.className = "plant-group";
+    grp.innerHTML = `<div class="plant-label">🌱 ${p}</div>`;
+    plants[p].forEach(z=>{
+      const row = document.createElement("div");
+      row.className = "row-item";
+      row.innerHTML = `<span class="rname">📌 Zone ${z.name}</span><span class="rtag">${z.w} workers</span>`;
+      grp.appendChild(row);
+    });
+    zoneBox.appendChild(grp);
+  });
+}
+
+function logout(){
+  localStorage.removeItem("access");
+  window.location.href = "login.html";
+}
+
+
+loadDashboard();
+</script>
+</body>
+</html>

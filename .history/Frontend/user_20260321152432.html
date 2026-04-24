@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>User Management</title>
+
+<style>
+body {
+    margin:0;
+    font-family: Arial;
+    background:#f4f6f9;
+}
+
+/* SIDEBAR */
+.sidebar {
+    width:220px;
+    height:100vh;
+    background:#1e293b;
+    color:white;
+    position:fixed;
+}
+.sidebar h2 {
+    text-align:center;
+    padding:20px;
+}
+.sidebar a {
+    display:block;
+    padding:12px;
+    color:white;
+    text-decoration:none;
+}
+.sidebar a:hover {
+    background:#334155;
+}
+
+/* MAIN */
+.main {
+    margin-left:220px;
+    padding:25px;
+}
+
+/* TABLE */
+table {
+    width:100%;
+    border-collapse:collapse;
+    background:white;
+    border-radius:10px;
+    overflow:hidden;
+}
+th, td {
+    padding:12px;
+    text-align:left;
+}
+th {
+    background:#f1f5f9;
+}
+tr {
+    border-bottom:1px solid #e5e7eb;
+}
+
+/* BUTTON */
+.btn {
+    padding:5px 10px;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+}
+.btn-delete {
+    background:#ef4444;
+    color:white;
+}
+</style>
+
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <h2>🌳 TreeSystem</h2>
+    <a href="admin.html">Dashboard</a>
+    <a href="user.html">Users</a>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+    <h1>👤 User Management</h1>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Zone</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="userTable"></tbody>
+    </table>
+
+</div>
+
+<script>
+
+const token = localStorage.getItem("access");
+
+/* LOAD USERS */
+async function loadUsers(){
+    let res = await fetch("http://127.0.0.1:8000/api/users/", {
+        headers:{
+            "Authorization":"Bearer " + token
+        }
+    });
+
+    let data = await res.json();
+
+    let table = document.getElementById("userTable");
+    table.innerHTML = "";
+
+    data.forEach(user => {
+        table.innerHTML += `
+        <tr>
+            <td>${user.id}</td>
+            <td>${user.username}</td>
+            <td>${user.email}</td>
+            <td>${user.role}</td>
+            <td>${user.zone || "-"}</td>
+            <td>
+                <button class="btn btn-delete" onclick="deleteUser(${user.id})">
+                    Delete
+                </button>
+            </td>
+        </tr>`;
+    });
+}
+
+/* DELETE USER */
+async function deleteUser(id){
+    if(!confirm("Delete this user?")) return;
+
+    await fetch(`http://127.0.0.1:8000/api/users/${id}/`, {
+        method:"DELETE",
+        headers:{
+            "Authorization":"Bearer " + token
+        }
+    });
+
+    loadUsers();
+}
+
+/* INIT */
+loadUsers();
+
+</script>
+
+</body>
+</html>

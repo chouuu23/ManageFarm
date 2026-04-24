@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="style.css">
+    <title>Tree Dashboard</title>
+
+    
+</head>
+
+<body>
+
+    <div id="sidebar-container"></div>
+
+    <div class="main">
+
+        <div id="header-container"></div>
+
+        <div class="cards">
+            <div class="card">
+                <h2 id="zoneCount">0</h2>
+                <p>Zones</p>
+            </div>
+            <div class="card">
+                <h2 id="treeCount">0</h2>
+                <p>Trees</p>
+            </div>
+            <div class="card">
+                <h2 id="branchCount">0</h2>
+                <p>Branches</p>
+            </div>
+            <div class="card">
+                <h2 id="fruitCount">0</h2>
+                <p>Fruits</p>
+            </div>
+        </div>
+
+        <div id="zonesContainer"></div>
+
+    </div>
+
+    <script>
+        const token = localStorage.getItem("access");
+
+        function authFetch(url) {
+            return fetch(url, {
+                headers: { "Authorization": "Bearer " + token }
+            }).then(r => r.json());
+        }
+
+        function formatDate(d) {
+            return d ? new Date(d).toLocaleDateString() : "-";
+        }
+
+
+        
+
+    </script>
+
+
+
+
+    <!-- MODAL -->
+    <div id="modal">
+
+        <h2 style="margin-bottom:10px;">🌳 Add Full Tree</h2>
+        <p style="font-size:13px;color:#64748b;margin-bottom:15px;">
+            Fill step by step: Tree → Branch → Child Branch → Fruit
+        </p>
+
+
+        <div class="form-group">
+            <label>📍 Zone</label>
+            <select id="zoneSelect"></select>
+            <small>Select where this tree is located</small>
+        </div>
+
+        <div class="form-group">
+            <label>🌱 Tree Number</label>
+            <input id="treeNumber" type="number" placeholder="Example: 1">
+            <small>Unique number of the tree</small>
+        </div>
+
+        <div class="form-group">
+            <label>🏷 Tree Category</label>
+            <select id="categorySelect"></select>
+            <small>Type of tree (Durian, Mango...)</small>
+        </div>
+
+        <div class="form-group">
+            <label>📅 Planted Date</label>
+            <input id="plantedDate" type="date">
+            <small>When the tree was planted</small>
+        </div>
+
+        <hr>
+
+      
+        <h3>🌿 Branches</h3>
+        <p style="font-size:13px;color:#64748b;">
+            Each tree can have multiple branches
+        </p>
+
+        <div id="branchContainer"></div>
+
+        <button onclick="addBranch()">➕ Add Branch</button>
+
+        <br><br>
+
+        <div style="display:flex; gap:10px;">
+            <button onclick="saveAll()">💾 Save</button>
+            <button onclick="closeModal()">Cancel</button>
+        </div>
+
+    </div>
+
+<div id="userModal" style="display:none; position:fixed; top:10%; left:50%; transform:translateX(-50%);
+background:white; padding:20px; border-radius:12px; width:350px; box-shadow:0 5px 20px rgba(0,0,0,0.2);">
+
+    <h3>Create User</h3>
+
+    <input id="u_username" placeholder="Username" style="width:100%; margin:5px 0;">
+    <input id="u_email" placeholder="Email" style="width:100%; margin:5px 0;">
+    <input id="u_password" placeholder="Password" type="password" style="width:100%; margin:5px 0;">
+
+    <input id="u_zone" placeholder="Zone ID" style="width:100%; margin:5px 0;">
+
+    <select id="u_role" style="width:100%; margin:5px 0;">
+        <option value="worker">Worker</option>
+        <option value="admin">Admin</option>
+    </select>
+
+    <button onclick="createUser()">Create</button>
+    <button onclick="closeUserModal()">Cancel</button>
+</div>
+<script src="js/loadComponents.js"></script>
+<div id="footer-container"></div>
+</body>
+
+</html>

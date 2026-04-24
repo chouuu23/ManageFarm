@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Tree Dashboard</title>
+
+<link rel="stylesheet" href="style.css">
+
+<style>
+body {
+    margin:0;
+    font-family:Arial;
+    background:#f1f5f9;
+}
+
+/* MAIN */
+.main {
+    margin-left:220px;
+    padding:25px;
+}
+
+/* CARDS */
+.cards {
+    display:flex;
+    gap:20px;
+    margin:20px 0;
+}
+
+.card {
+    flex:1;
+    background:#f8fafc;
+    padding:25px;
+    border-radius:12px;
+    text-align:center;
+    box-shadow:0 4px 10px rgba(0,0,0,0.08);
+}
+
+.card h2 {
+    margin:0;
+    color:#3b82f6;
+}
+
+/* GRID */
+.dashboard-grid {
+    display:flex;
+    gap:25px;
+}
+
+/* BOX */
+.box {
+    flex:1;
+    background:#e5e7eb;
+    padding:20px;
+    border-radius:12px;
+}
+
+/* ITEM */
+.item {
+    display:flex;
+    justify-content:space-between;
+    background:white;
+    padding:12px;
+    margin-bottom:10px;
+    border-radius:8px;
+}
+</style>
+
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<div id="sidebar-container"></div>
+
+<div class="main">
+
+    <!-- HEADER -->
+    <div id="header-container"></div>
+
+    <!-- CARDS -->
+    <div class="cards">
+
+        <div class="card">
+            <h2 id="userCount">0</h2>
+            <p>User</p>
+        </div>
+
+        <div class="card">
+            <h2 id="zoneCount">0</h2>
+            <p>Zone</p>
+        </div>
+
+        <div class="card">
+            <h2 id="treeCount">0</h2>
+            <p>Tree</p>
+        </div>
+
+    </div>
+
+    <!-- GRID -->
+    <div class="dashboard-grid">
+
+        <!-- CATEGORY -->
+        <div class="box">
+            <h3>🌳 Tree Categories</h3>
+            <div id="categoryBox"></div>
+        </div>
+
+        <!-- ZONE -->
+        <div class="box">
+            <h3>📍 Zones</h3>
+            <div id="zoneBox"></div>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- FOOTER -->
+<div id="footer-container"></div>
+
+<!-- LOAD COMPONENTS -->
+<script src="js/loadComponents.js"></script>
+
+<script>
+
+const token = localStorage.getItem("access");
+
+/* AUTH FETCH */
+function authFetch(url){
+    return fetch(url,{
+        headers:{
+            "Authorization":"Bearer " + token
+        }
+    }).then(res => res.json());
+}
+
+/* LOAD DASHBOARD */
+async function loadDashboard(){
+
+    try{
+
+        let [users, zones, trees, categories] = await Promise.all([
+            authFetch("http://127.0.0.1:8000/api/users/"),
+            authFetch("http://127.0.0.1:8000/api/zones/"),
+            authFetch("http://127.0.0.1:8000/api/trees/"),
+            authFetch("http://127.0.0.1:8000/api/tree-categories/")
+        ]);
+
+        // COUNTS
+        document.getElementById("userCount").innerText = users.length;
+        document.getElementById("zoneCount").innerText = zones.length;
+        document.getElementById("treeCount").innerText = trees.length;
+
+        /* CATEGORY TOTAL */
+        let categoryBox = document.getElementById("categoryBox");
+        categoryBox.innerHTML = "";
+
+        categories.forEach(cat => {
+
+            let count = trees.filter(t => t.category == cat.id).length;
+
+            categoryBox.innerHTML += `
+<div class="item" onclick="toggleCategory('${cat.id}', this)">
+    <span>${cat.name}</span>
+    <span>Total : ${count}</span>
+</div>
+
+<div class="category-detail" style="display:none;"></div>
+`;
+        });
+
+        /* ZONE WORKERS */
+        let zoneBox = document.getElementById("zoneBox");
+        zoneBox.innerHTML = "";
+
+        zones.forEach((zone, i) => {
+
+            let workers = users.filter(u => u.zone === zone.name).length;
+
+            let letter = String.fromCharCode(65 + i);
+
+            zoneBox.innerHTML += `
+            <div class="item">
+                <span>Zone ${letter} (${zone.name})</span>
+                <span>Worker : ${workers}</span>
+            </div>`;
+        });
+
+    }catch(err){
+        console.error("Dashboard Error:", err);
+        alert("❌ Failed to load dashboard. Check API.");
+    }
+}
+async function loadCategoryDetail(categoryName, container){
+
+    let fruits = await authFetch("http://127.0.0.1:8000/api/fruits/");
+
+    // filter fruits by category name
+    let filtered = fruits.filter(f => f.category_name === categoryName);
+
+    let total = filtered.length;
+
+    let ready = filtered.filter(f => 
+        f.harvest_status.toLowerCase().includes("ready")
+    ).length;
+
+    let growing = filtered.filter(f => 
+        f.harvest_status.toLowerCase().includes("growing")
+    ).length;
+
+    let harvested = filtered.filter(f => 
+        f.harvest_status.toLowerCase().includes("harvested")
+    ).length;
+
+    container.innerHTML = `
+        <div class="detail-box">
+            <div>📊 Total: ${total}</div>
+            <div style="color:#16a34a;">🟢 Ready: ${ready}</div>
+            <div style="color:#f59e0b;">🟡 Growing: ${growing}</div>
+            <div style="color:#dc2626;">🔴 Harvested: ${harvested}</div>
+        </div>
+    `;
+}
+function toggleCategory(el){
+
+    let detail = el.nextElementSibling;
+
+    if(detail.style.display === "block"){
+        detail.style.display = "none";
+        return;
+    }
+
+    detail.style.display = "block";
+
+    let categoryName = el.querySelector("span").innerText;
+
+    loadCategoryDetail(categoryName, detail);
+}
+/* INIT */
+loadDashboard();
+
+</script>
+
+</body>
+</html>

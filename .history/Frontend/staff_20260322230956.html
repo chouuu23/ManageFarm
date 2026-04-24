@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Tree System</title>
+
+<style>
+body { margin:0; font-family:Arial; background:#f4f6f9; }
+
+/* SIDEBAR */
+.sidebar {
+    width:220px; height:100vh;
+    background:#0f172a; color:white;
+    position:fixed; padding:20px;
+}
+.sidebar a {
+    display:block; color:#cbd5e1;
+    padding:12px; text-decoration:none;
+}
+.sidebar a:hover { color:white; }
+
+/* MAIN */
+.main { margin-left:240px; padding:20px; }
+
+/* HEADER */
+.header {
+    background:linear-gradient(90deg,#3b82f6,#10b981);
+    padding:20px; border-radius:15px;
+    color:white;
+}
+
+/* BUTTON */
+.btn {
+    padding:6px 12px;
+    border-radius:6px;
+    border:1px solid #333;
+    cursor:pointer;
+}
+
+/* TABLE */
+table {
+    width:100%;
+    border-collapse:collapse;
+    margin-top:20px;
+}
+th, td {
+    padding:12px;
+    border-bottom:1px solid #ddd;
+}
+
+/* ZONE */
+.zone-title {
+    background:#e2e8f0;
+    padding:10px;
+    border-radius:8px;
+    margin-top:20px;
+}
+
+/* DETAIL BOX */
+.detail-box {
+    background:#e2e8f0;
+    padding:15px;
+    border-radius:12px;
+    margin-top:10px;
+}
+
+/* BRANCH */
+.branch {
+    background:#f1f5f9;
+    padding:10px;
+    border-radius:10px;
+    margin-top:10px;
+}
+
+/* CHILD */
+.child {
+    margin-left:20px;
+    border-left:3px solid green;
+    padding-left:10px;
+    margin-top:10px;
+}
+
+/* FRUIT BADGE */
+.fruit {
+    display:inline-block;
+    padding:5px 10px;
+    border-radius:12px;
+    margin:5px 5px 0 0;
+    color:white;
+    font-size:12px;
+}
+.green { background:#16a34a; }
+.orange { background:#f59e0b; }
+.red { background:#ef4444; }
+
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>🌳 TreeSystem</h2>
+    <a href="#">Dashboard</a>
+</div>
+
+<div class="main">
+
+    <div class="header">🌳 Tree Management</div>
+
+    <div id="content"></div>
+
+</div>
+
+<script>
+const TREE_API = "http://127.0.0.1:8000/api/trees/";
+const BRANCH_API = "http://127.0.0.1:8000/api/branches/";
+const FRUIT_API = "http://127.0.0.1:8000/api/fruits/";
+
+/* LOAD PAGE */
+async function loadPage() {
+
+    const trees = await fetch(TREE_API).then(r=>r.json());
+    const branches = await fetch(BRANCH_API).then(r=>r.json());
+    const fruits = await fetch(FRUIT_API).then(r=>r.json());
+
+    // group by zone
+    const zones = {};
+
+    trees.forEach(t => {
+        if (!zones[t.plantation]) zones[t.plantation] = [];
+        zones[t.plantation].push(t);
+    });
+
+    let html = "";
+
+    for (let zone in zones) {
+
+        html += `
+            <div class="zone-title">
+                <b>Zone ${zone}</b> (${zones[zone].length} Trees)
+            </div>
+
+            <table>
+                <tr>
+                    <th>Tree</th>
+                    <th>Category</th>
+                    <th>Zone</th>
+                    <th>Date</th>
+                    <th>Action</th>
+                </tr>
+        `;
+
+        zones[zone].forEach(tree => {
+
+            html += `
+                <tr>
+                    <td>Tree ${tree.name}</td>
+                    <td>${tree.plantation_name}</td>
+                    <td>${tree.plantation}</td>
+                    <td>${tree.planted_date || "-"}</td>
+                    <td>
+                        <button class="btn" onclick="toggleDetail(${tree.id})">
+                            Detail
+                        </button>
+                    </td>
+                </tr>
+
+                <tr id="detail-${tree.id}" style="display:none;">
+                    <td colspan="5">
+                        <div class="detail-box" id="box-${tree.id}">
+                            Loading...
+                        </div>
+                    </td>
+                </tr>
+            `;
+        });
+
+        html += `</table>`;
+    }
+
+    document.getElementById("content").innerHTML = html;
+}
+
+/* TOGGLE DETAIL */
+async function toggleDetail(treeId) {
+
+    const row = document.getElementById("detail-" + treeId);
+    const box = document.getElementById("box-" + treeId);
+
+    if (row.style.display === "none") {
+        row.style.display = "table-row";
+
+        const branches = await fetch(BRANCH_API).then(r=>r.json());
+        const fruits = await fetch(FRUIT_API).then(r=>r.json());
+
+        const treeBranches = branches.filter(b => b.tree === treeId);
+
+        box.innerHTML = renderBranches(treeBranches, fruits);
+
+    } else {
+        row.style.display = "none";
+    }
+}
+
+/* RECURSIVE RENDER */
+function renderBranches(branches, fruits, parent=null) {
+
+    return branches
+        .filter(b => b.parent === parent)
+        .map(b => {
+
+            const branchFruits = fruits.filter(f => f.branch === b.id);
+
+            return `
+                <div class="branch">
+
+                    🌿 Branch ${b.id}
+
+                    <div class="child">
+
+                        <b>Child</b><br>
+                        📅 ${b.grafting_date || "-"}
+
+                        <div>
+                            ${branchFruits.map(f => `
+                                <span class="fruit ${getColor(f.status)}">
+                                    🍎 ${f.name} - ${f.status}
+                                </span>
+                            `).join("")}
+                        </div>
+
+                        ${renderBranches(branches, fruits, b.id)}
+
+                    </div>
+
+                </div>
+            `;
+        }).join("");
+}
+
+/* COLOR */
+function getColor(status) {
+    if (status === "ready") return "green";
+    if (status === "growing") return "orange";
+    if (status === "harvested") return "red";
+    return "";
+}
+
+/* INIT */
+loadPage();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!-- topbar.html -->
+<!-- 
+    USAGE: Place this right after <div class="main"> on every page.
+    Customize:
+      - data-breadcrumb: change the last <span> text per page
+      - data-search-placeholder: change search hint text
+      - .btn-add text + onclick: change per page
+      - breadcrumb path spans: match your page hierarchy
+-->
+
+<!-- TOPBAR -->
+<div class="topbar">
+    <div class="breadcrumb">
+        <span>TreeOS</span>
+        <span class="breadcrumb-sep">/</span>
+        <span>System</span>
+        <span class="breadcrumb-sep">/</span>
+        <span class="breadcrumb-current">Users</span>
+    </div>
+    <div class="topbar-actions">
+        <div class="topbar-search">
+            <span style="font-size:15px;">🔍</span>
+            <input type="text" placeholder="Search users...">
+        </div>
+        <div class="bell-wrap">
+            <div class="bell-btn" onclick="toggleNotification()" id="bellBtn">
+                🔔
+                <span class="notify-badge" id="notifyCount">0</span>
+            </div>
+            <div class="notify-panel" id="notificationBox">
+                <div class="notify-header">✦ Ready for Harvest</div>
+                <div id="notifyList"><div class="notify-empty">No fruits ready yet</div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PAGE HEADER -->
+<div class="content">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">User <span>Management</span></h1>
+            <p class="page-subtitle">Manage access, roles & plantation assignments across the system</p>
+        </div>
+        <button class="btn-add" onclick="openModal()">
+            <span>＋</span> Add User
+        </button>
+    </div>
+
+    <!-- YOUR PAGE CONTENT GOES BELOW -->
+
+</div><!-- end .content -->

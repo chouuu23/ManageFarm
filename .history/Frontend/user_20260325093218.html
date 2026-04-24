@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>User Management</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+    <div id="sidebar-container"></div>
+
+    <!-- MAIN -->
+    <div class="main">
+
+        <div id="header-container"></div>
+
+        <div class="card">
+
+            <div class="card-header">
+                <h2>👤 User Management</h2>
+                <button class="btn-add" onclick="openModal()">+ Add User</button>
+            </div>
+
+            <!-- FILTER -->
+            <div class="filters">
+                <select id="filterPlantation" onchange="applyFilters()">
+                    <option value="">All Plantation</option>
+                </select>
+
+                <select id="filterZone" onchange="applyFilters()">
+                    <option value="">All Zone</option>
+                </select>
+
+                <select id="filterOrgan" onchange="applyFilters()">
+                    <option value="">All Organ</option>
+                </select>
+
+                <button class="btn-reset" onclick="resetFilters()">Reset</button>
+            </div>
+
+            <!-- TABLE -->
+            <table class="user-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Plantation</th>
+                        <th>Zone</th>
+                        <th>Organ</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="userTable"></tbody>
+            </table>
+
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div id="footer-container"></div>
+
+    <!-- MODAL -->
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <h2>Add User</h2>
+
+            <input type="text" id="username" placeholder="Username">
+            <input type="email" id="email" placeholder="Email">
+            <input type="password" id="password" placeholder="Password">
+
+            <select id="plantation"></select>
+            <select id="zone"></select>
+            <select id="organ"></select>
+
+            <br><br>
+            <button class="btn-add" onclick="createUser()">Create</button>
+            <button class="btn-reset" onclick="closeModal()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- JS -->
+    <script src="js/loadComponents.js"></script>
+
+    <script>
+        const API = "http://127.0.0.1:8000/api";
+        const token = localStorage.getItem("access");
+
+        let usersData = [];
+
+        /* LOAD USERS */
+        async function loadUsers() {
+            const res = await fetch(`${API}/users/`, {
+                headers: { "Authorization": "Bearer " + token }
+            });
+
+            const data = await res.json();
+            usersData = data;
+
+            renderUsers(data);
+            loadFilterOptions();
+        }
+
+        /* RENDER */
+        function renderUsers(data) {
+            const table = document.getElementById("userTable");
+            table.innerHTML = "";
+
+            data.forEach(user => {
+                table.innerHTML += `
+                <tr>
+                    <td>${user.id}</td>
+                    <td>${user.username}</td>
+                    <td>${user.email}</td>
+                    <td>${user.role}</td>
+                    <td>${user.plantation || "-"}</td>
+                    <td>${user.zone || "-"}</td>
+                    <td>${user.organ || "-"}</td>
+                    <td>
+    ${user.role === "Super Admin"
+        ? "<span class='protected'>Protected</span>"
+        : `
+        <button class="btn-edit" onclick="editUser(${user.id})">Edit</button>
+        <button class="btn-delete" onclick="deleteUser(${user.id})">Delete</button>
+        `
+    }
+</td>
+                </tr>
+                `;
+            });
+        }
+
+        /* DELETE */
+        async function deleteUser(id) {
+            if (!confirm("Delete this user?")) return;
+
+            await fetch(`${API}/users/${id}/`, {
+                method: "DELETE",
+                headers: { "Authorization": "Bearer " + token }
+            });
+
+            loadUsers();
+        }
+
+        /* MODAL */
+        function openModal() {
+            document.getElementById("userModal").style.display = "block";
+            loadPlantations();
+            loadZones();
+            loadOrgans();
+        }
+
+        function closeModal() {
+            document.getElementById("userModal").style.display = "none";
+        }
+
+        /* LOAD DATA */
+        async function loadPlantations() {
+            const res = await fetch(`${API}/tree-categories/`, {
+                headers: { "Authorization": "Bearer " + token }
+            });
+
+            const data = await res.json();
+
+            const select = document.getElementById("plantation");
+            select.innerHTML = `<option value="">Select Plantation</option>`;
+
+            data.forEach(p => {
+                select.innerHTML += `<option value="${p.id}">${p.name}</option>`;
+            });
+        }
+
+        async function loadZones() {
+            const res = await fetch(`${API}/zones/`, {
+                headers: { "Authorization": "Bearer " + token }
+            });
+
+            const data = await res.json();
+
+            const select = document.getElementById("zone");
+            select.innerHTML = `<option value="">Select Zone</option>`;
+
+            data.forEach(z => {
+                select.innerHTML += `<option value="${z.id}">Zone ${z.name}</option>`;
+            });
+        }
+
+        async function loadOrgans() {
+            const res = await fetch(`${API}/organs/`, {
+                headers: { "Authorization": "Bearer " + token }
+            });
+
+            const data = await res.json();
+
+            const select = document.getElementById("organ");
+            select.innerHTML = `<option value="">Select Organ</option>`;
+
+            data.forEach(o => {
+                select.innerHTML += `<option value="${o.id}">${o.name}</option>`;
+            });
+        }
+
+        /* CREATE USER */
+        async function createUser() {
+            const username = document.getElementById("username").value;
+            const email = document.getElementById("email").value;
+            const password = document.getElementById("password").value;
+            const plantation = document.getElementById("plantation").value;
+            const zone = document.getElementById("zone").value;
+            const organ = document.getElementById("organ").value;
+
+            if (!username || !email || !password || !plantation || !zone || !organ) {
+                alert("Fill all fields");
+                return;
+            }
+
+            const res = await fetch(`${API}/register/`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + token
+                },
+                body: JSON.stringify({ username, email, password, plantation, zone, organ })
+            });
+
+            if (res.ok) {
+                alert("User created");
+                closeModal();
+                loadUsers();
+            } else {
+                alert("Error creating user");
+            }
+        }
+
+        /* FILTER */
+        function loadFilterOptions() {
+            const p = document.getElementById("filterPlantation");
+            const z = document.getElementById("filterZone");
+            const o = document.getElementById("filterOrgan");
+
+            p.innerHTML = `<option value="">All Plantation</option>`;
+            z.innerHTML = `<option value="">All Zone</option>`;
+            o.innerHTML = `<option value="">All Organ</option>`;
+
+            usersData.forEach(u => {
+                if (u.plantation) p.innerHTML += `<option>${u.plantation}</option>`;
+                if (u.zone) z.innerHTML += `<option>${u.zone}</option>`;
+                if (u.organ) o.innerHTML += `<option>${u.organ}</option>`;
+            });
+        }
+
+        function applyFilters() {
+            const plantation = document.getElementById("filterPlantation").value;
+            const zone = document.getElementById("filterZone").value;
+            const organ = document.getElementById("filterOrgan").value;
+
+            const filtered = usersData.filter(u =>
+                (!plantation || u.plantation === plantation) &&
+                (!zone || u.zone === zone) &&
+                (!organ || u.organ === organ)
+            );
+
+            renderUsers(filtered);
+        }
+
+        function resetFilters() {
+            loadUsers();
+        }
+
+        /* INIT */
+        loadUsers();
+    </script>
+
+</body>
+
+</html>

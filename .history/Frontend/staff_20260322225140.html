@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Staff Dashboard</title>
+
+<style>
+body {
+    margin:0;
+    font-family: Arial;
+    background:#f4f6f9;
+}
+
+/* SIDEBAR */
+.sidebar {
+    width:230px;
+    height:100vh;
+    background:#1e293b;
+    color:white;
+    position:fixed;
+    padding:20px;
+}
+
+.logo {
+    font-size:22px;
+    font-weight:bold;
+    margin-bottom:30px;
+}
+
+.sidebar a {
+    display:block;
+    color:#cbd5e1;
+    padding:12px;
+    text-decoration:none;
+    border-radius:8px;
+    margin-bottom:10px;
+}
+
+.sidebar a:hover {
+    background:#334155;
+    color:white;
+}
+
+/* MAIN */
+.main {
+    margin-left:250px;
+    padding:20px;
+}
+
+/* HEADER */
+.header {
+    background:linear-gradient(90deg,#3b82f6,#60a5fa);
+    padding:20px;
+    border-radius:12px;
+    color:white;
+    font-size:20px;
+    font-weight:bold;
+}
+
+/* CARDS */
+.cards {
+    display:flex;
+    gap:20px;
+    margin-top:20px;
+}
+
+.card {
+    flex:1;
+    background:#e5e7eb;
+    padding:30px;
+    border-radius:16px;
+    text-align:center;
+    font-size:20px;
+}
+
+.card span {
+    display:block;
+    font-size:32px;
+    font-weight:bold;
+    color:#3b82f6;
+}
+
+/* ZONE */
+.zone-container {
+    margin-top:20px;
+}
+
+.zone {
+    background:#e5e7eb;
+    padding:15px;
+    border-radius:12px;
+    margin-bottom:15px;
+    display:flex;
+    justify-content:space-between;
+}
+</style>
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <div class="logo">🌳 TreeSys</div>
+
+    <a href="#">🏠 Dashboard</a>
+    <a href="#">➕ Add Tree</a>
+    <a href="#" onclick="logout()">🚪 Logout</a>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+    <div class="header">🌳 Tree Management System</div>
+
+    <!-- CARDS -->
+    <div class="cards">
+        <div class="card">
+            <span id="treeCount">0</span>
+            🌳 Trees
+        </div>
+
+        <div class="card">
+            <span id="branchCount">0</span>
+            🌿 Branches
+        </div>
+
+        <div class="card">
+            <span id="fruitCount">0</span>
+            🍇 Fruits
+        </div>
+    </div>
+
+    <!-- ZONES -->
+    <div class="zone-container" id="zones"></div>
+
+</div>
+
+<script>
+const TREE_API = "http://127.0.0.1:8000/api/trees/";
+const BRANCH_API = "http://127.0.0.1:8000/api/branches/";
+const FRUIT_API = "http://127.0.0.1:8000/api/fruits/";
+
+// fallback (your provided data if API not ready)
+const fallbackTrees = [
+    {id:1,name:"D",plantation:1,plantation_name:"Durain"},
+    {id:2,name:"B",plantation:3,plantation_name:"Grape"},
+    {id:3,name:"A",plantation:3,plantation_name:"Grape"},
+    {id:4,name:"B",plantation:1,plantation_name:"Durain"},
+    {id:5,name:"A",plantation:1,plantation_name:"Durain"},
+    {id:6,name:"C",plantation:1,plantation_name:"Durain"},
+    {id:7,name:"C",plantation:3,plantation_name:"Grape"}
+];
+
+// FETCH FUNCTION
+async function fetchData(url, fallback=[]) {
+    try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error();
+        return await res.json();
+    } catch {
+        return fallback;
+    }
+}
+
+// LOAD DASHBOARD
+async function loadDashboard() {
+
+    const trees = await fetchData(TREE_API, fallbackTrees);
+    const branches = await fetchData(BRANCH_API);
+    const fruits = await fetchData(FRUIT_API);
+
+    // COUNTS
+    document.getElementById("treeCount").innerText = trees.length;
+    document.getElementById("branchCount").innerText = branches.length;
+    document.getElementById("fruitCount").innerText = fruits.length;
+
+    // GROUP BY ZONE (plantation)
+    const zones = {};
+
+    trees.forEach(tree => {
+        const key = tree.plantation;
+
+        if (!zones[key]) {
+            zones[key] = {
+                name: tree.plantation_name,
+                trees: 0
+            };
+        }
+
+        zones[key].trees++;
+    });
+
+    // DISPLAY
+    const container = document.getElementById("zones");
+    container.innerHTML = "";
+
+    Object.keys(zones).forEach(zoneID => {
+        const z = zones[zoneID];
+
+        container.innerHTML += `
+            <div class="zone">
+                <div><b>Zone ${zoneID} (${z.name})</b></div>
+                <div>${z.trees} trees</div>
+            </div>
+        `;
+    });
+}
+
+// LOGOUT
+function logout() {
+    alert("Logged out");
+    window.location.href = "login.html";
+}
+
+// INIT
+loadDashboard();
+</script>
+
+</body>
+</html>

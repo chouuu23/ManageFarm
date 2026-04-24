@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Register</title>
+    <style>
+        body {
+            font-family: Arial;
+            background:#f4f6f9;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            height:100vh;
+        }
+
+        .box {
+            background:white;
+            padding:30px;
+            border-radius:10px;
+            width:320px;
+            box-shadow:0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        h2 { text-align:center; }
+
+        input, select {
+            width:100%;
+            padding:10px;
+            margin-bottom:10px;
+        }
+
+        button {
+            width:100%;
+            padding:10px;
+            background:#2563eb;
+            color:white;
+            border:none;
+            cursor:pointer;
+            border-radius:5px;
+        }
+
+        .link {
+            text-align:center;
+            margin-top:10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="box">
+    <h2>Register (Staff)</h2>
+
+    <input type="text" id="username" placeholder="Username">
+    <input type="email" id="email" placeholder="Email">
+    <input type="password" id="password" placeholder="Password">
+
+    <!-- ✅ ZONE DROPDOWN -->
+    <select id="zone">
+        <option value="">Select Zone</option>
+    </select>
+
+    <button onclick="register()">Register</button>
+
+    <div class="link">
+        Already have account? 
+        <a href="login.html">Login</a>
+    </div>
+</div>
+
+<script>
+// ================= LOAD ZONES =================
+fetch("http://127.0.0.1:8000/api/zones/", {
+    headers: {
+        "Authorization": "Bearer " + localStorage.getItem("access") // optional
+    }
+})
+.then(res => res.json())
+.then(data => {
+    let html = "<option value=''>Select Zone</option>";
+    data.forEach(z => {
+        html += `<option value="${z.id}">${z.name}</option>`;
+    });
+    document.getElementById("zone").innerHTML = html;
+})
+.catch(() => {
+    console.log("Zone load failed");
+});
+
+
+// ================= REGISTER =================
+function register() {
+    const username = document.getElementById("username").value;
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+    const zone = document.getElementById("zone").value;
+
+    // ✅ validation
+    if (!username || !password) {
+        alert("Username and password are required!");
+        return;
+    }
+
+    fetch("http://127.0.0.1:8000/api/register/", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            username: username,
+            email: email,
+            password: password,
+            zone: zone || null
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.error) {
+            alert(data.error);
+            return;
+        }
+
+        alert("Register successful!");
+
+        // ✅ go to login
+        window.location.href = "login.html";
+    })
+    .catch(() => {
+        alert("Error registering. Check server.");
+    });
+}
+</script>
+
+</body>
+</html>

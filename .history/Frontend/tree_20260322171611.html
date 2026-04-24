@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Tree Page</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        .main {
+            margin-left: 220px;
+            padding: 25px;
+        }
+
+        .btn-add {
+            background: #10b981;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .branch {
+            background: #eef2ff;
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .child-box {
+            margin-left: 15px;
+            border-left: 4px solid #10b981;
+            padding-left: 10px;
+            margin-top: 10px;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <div id="sidebar-container"></div>
+
+    <div class="main">
+
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+    
+    <div id="header-container"></div>
+
+    <!-- 🔔 NOTIFICATION -->
+    <div style="position:relative; cursor:pointer;" onclick="toggleNotification()">
+        🔔
+        <span id="notifyCount" style="
+            position:absolute;
+            top:-5px;
+            right:-8px;
+            background:red;
+            color:white;
+            font-size:12px;
+            padding:2px 6px;
+            border-radius:50%;
+            display:none;
+        ">0</span>
+    </div>
+
+</div>
+
+<!-- NOTIFICATION BOX -->
+<div id="notificationBox" style="
+    display:none;
+    position:absolute;
+    right:20px;
+    top:70px;
+    width:300px;
+    background:white;
+    border-radius:10px;
+    box-shadow:0 5px 15px rgba(0,0,0,0.2);
+    padding:10px;
+    z-index:999;
+"></div>
+
+        <h2>🌳 Tree Management</h2>
+
+        <button class="btn-add" onclick="openModal()">➕ Add Tree</button>
+
+        <br><br>
+
+        <table>
+            <tbody id="treeTable"></tbody>
+        </table>
+
+    </div>
+
+    <!-- ================= MODAL ================= -->
+ <div id="modal" style="display:none; position:fixed; top:8%; left:50%; transform:translateX(-50%);
+width:420px; background:white; padding:25px; border-radius:16px; box-shadow:0 10px 25px rgba(0,0,0,0.2);">
+
+<h2>🌳 Add Full Tree</h2>
+
+<!-- ZONE -->
+<div class="form-group">
+    <label>📍 Zone</label>
+    <select id="zoneSelect"></select>
+    <small>Select where this tree is located</small>
+</div>
+
+<!-- TREE NUMBER -->
+<div class="form-group">
+    <label>🌱 Tree Number</label>
+    <input id="treeNumber" type="number" placeholder="Example: 1">
+    <small>Unique number of the tree in this zone</small>
+</div>
+
+<!-- CATEGORY -->
+<div class="form-group">
+    <label>🏷 Tree Category</label>
+    <select id="categorySelect"></select>
+    <small>Type of tree (Durian, Mango...)</small>
+</div>
+
+<!-- DATE -->
+<div class="form-group">
+    <label>📅 Planted Date</label>
+    <input id="plantedDate" type="date">
+    <small>When the tree was planted</small>
+</div>
+
+<hr>
+
+<!-- ✅ ADD THIS PART (MISSING BEFORE) -->
+<h3>🌿 Branches</h3>
+<p style="font-size:13px;color:#64748b;">
+Each tree can have multiple branches
+</p>
+
+<div id="branchContainer"></div>
+
+<button onclick="addBranch()">➕ Add Branch</button>
+
+<br><br>
+
+<div style="display:flex; gap:10px;">
+    <button onclick="saveAll()">💾 Save</button>
+    <button onclick="closeModal()">Cancel</button>
+</div>
+
+</div>
+    </div>
+
+    <div id="footer-container"></div>
+
+    <script src="js/loadComponents.js"></script>
+
+    <script>
+        let lastCount = 0;
+
+        const token = localStorage.getItem("access");
+
+        function authFetch(url) {
+            return fetch(url, {
+                headers: { "Authorization": "Bearer " + token }
+            }).then(r => r.json());
+        }
+
+        /* ================= LOAD ================= */
+        async function loadTrees() {
+            
+
+            let [zones, trees] = await Promise.all([
+                authFetch("http://127.0.0.1:8000/api/zones/"),
+                authFetch("http://127.0.0.1:8000/api/trees/")
+            ]);
+
+            let table = document.getElementById("treeTable");
+            table.innerHTML = "";
+
+            zones.forEach((zone, i) => {
+
+                let letter = String.fromCharCode(65 + i);
+                let zoneTrees = trees.filter(t => t.zone == zone.id);
+
+                table.innerHTML += `
+        <tr style="background:#e2e8f0;cursor:pointer;" onclick="toggleZone(this)">
+            <td colspan="5">
+                <strong>Zone ${letter}</strong>
+                <span style="background:#2563eb;color:white;padding:3px 8px;border-radius:10px;">
+                    ${zoneTrees.length} Trees
+                </span>
+            </td>
+        </tr>
+        `;
+
+                let html = `<tr style="display:none;"><td colspan="5">
+        <table style="width:100%;">
+        <tr>
+            <th>Tree</th>
+            <th>Category</th>
+            <th>Zone</th>
+            <th>Date</th>
+            <th>Action</th>
+        </tr>`;
+
+                zoneTrees.forEach(t => {
+                    html += `
+            <tr>
+                <td>Tree ${t.tree_number}</td>
+                <td>${t.category_name || "-"}</td>
+                <td>${t.zone}</td>
+                <td>${t.planted_date || "-"}</td>
+                <td>
+                    <button onclick="toggleDetail(${t.id},this)">Detail</button>
+                </td>
+            </tr>`;
+                });
+
+                html += `</table></td></tr>`;
+                table.innerHTML += html;
+            });
+        }
+
+        function toggleZone(el) {
+            let next = el.nextElementSibling;
+            next.style.display = next.style.display === "none" ? "table-row" : "none";
+        }
+
+        function toggleNotification(){
+
+    const box = document.getElementById("notificationBox");
+
+    if(box.style.display === "none"){
+        box.style.display = "block";
+
+        if(!window.readyFruits || window.readyFruits.length === 0){
+            box.innerHTML = "<p>No ready fruits</p>";
+            return;
+        }
+
+        let html = "<h4>🍎 Ready for Harvest</h4>";
+
+        window.readyFruits.forEach(f => {
+            html += `
+                <div style="padding:6px; border-bottom:1px solid #eee;">
+                    Fruit ${f.fruit_number} <br>
+                    <small style="color:gray;">Ready now</small>
+                </div>
+            `;
+        });
+
+        box.innerHTML = html;
+
+    }else{
+        box.style.display = "none";
+    }
+}
+
+        /* ================= DETAIL ================= */
+        async function toggleDetail(treeId, btn) {
+
+            let row = btn.closest("tr");
+
+            if (row.nextElementSibling && row.nextElementSibling.classList.contains("detail-row")) {
+                row.nextElementSibling.remove();
+                return;
+            }
+
+            let [branches, children, fruits] = await Promise.all([
+                authFetch("http://127.0.0.1:8000/api/branches/"),
+                authFetch("http://127.0.0.1:8000/api/child-branches/"),
+                authFetch("http://127.0.0.1:8000/api/fruits/")
+            ]);
+
+            let treeBranches = branches.filter(b => b.tree == treeId);
+
+            let html = `<tr class="detail-row"><td colspan="5">`;
+
+            treeBranches.forEach(branch => {
+
+                let childList = children.filter(c => c.branch == branch.id);
+
+                html += `<div class="branch">🌿 Branch ${branch.branch_number}`;
+
+                childList.forEach(child => {
+
+                    let childFruits = fruits.filter(f => f.child_branch == child.id);
+
+                    html += `<div class="child-box">
+            <b>Child ${child.child_number}</b><br>
+            📅 ${child.grafting_date || "-"}`;
+
+                    childFruits.forEach(f => {
+
+                        let status = f.harvest_status.toLowerCase();
+                        let color = "#f59e0b";
+
+                        if (status.includes("ready")) color = "#16a34a";
+                        else if (status.includes("harvested")) color = "#dc2626";
+
+                        html += `
+                <div style="margin-top:5px;">
+                <span style="background:${color};color:white;padding:5px 10px;border-radius:10px;">
+                🍎 ${f.fruit_number} - ${f.harvest_status}
+                </span></div>`;
+                    });
+
+                    html += `</div>`;
+                });
+
+                html += `</div>`;
+            });
+
+            html += `</td></tr>`;
+            row.insertAdjacentHTML("afterend", html);
+        }
+
+        /* ================= MODAL ================= */
+        function openModal(){
+
+    document.getElementById("modal").style.display="block";
+
+    // RESET
+    branchContainer.innerHTML = "";
+    branchIndex = 0;
+
+    // 👉 AUTO ADD FIRST BRANCH
+    addBranch();
+
+    // LOAD ZONES
+    authFetch("http://127.0.0.1:8000/api/zones/")
+    .then(data=>{
+        zoneSelect.innerHTML="";
+        data.forEach(i=>{
+            zoneSelect.innerHTML+=`<option value="${i.id}">${i.name}</option>`;
+        });
+    });
+
+    // LOAD CATEGORY
+    authFetch("http://127.0.0.1:8000/api/tree-categories/")
+    .then(data=>{
+        categorySelect.innerHTML="";
+        data.forEach(i=>{
+            categorySelect.innerHTML+=`<option value="${i.id}">${i.name}</option>`;
+        });
+    });
+}
+
+        function closeModal() {
+            document.getElementById("modal").style.display = "none";
+        }
+
+        /* ================= ADD STRUCTURE ================= */
+        let branchIndex = 0;
+
+        function addBranch(){
+            branchIndex++;
+
+            document.getElementById("branchContainer").innerHTML += `
+            <div class="branch-box" style="margin-top:15px;">
+
+                <h4>🌿 Branch ${branchIndex}</h4>
+                <small style="color:#64748b;">Main branch of the tree</small>
+
+                <div id="child_${branchIndex}" style="margin-top:10px;"></div>
+
+                <br>
+                <button onclick="addChild(${branchIndex})">➕ Add Child Branch</button>
+
+                <hr>
+            </div>`;
+        }
+
+        function addChild(id){
+        let uid = Date.now();
+
+        document.getElementById(`child_${id}`).innerHTML += `
+        <div class="child-box" style="margin-top:12px;">
+
+            <h5>🌱 Child Branch</h5>
+
+            <label>📅 Grafting Date</label>
+            <input type="date" class="grafting-date">
+            <small style="color:#64748b;">Date this branch was grafted</small>
+
+            <div id="fruit_${uid}" style="margin-top:10px;"></div>
+
+            <br>
+            <button onclick="addFruit(${uid})">➕ Add Fruit</button>
+
+            <hr>
+        </div>`;
+    }
+
+function addFruit(id){
+    document.getElementById(`fruit_${id}`).innerHTML += `
+    <div class="fruit-item" style="margin-top:10px;padding:12px;background:#f1f5f9;border-radius:10px;">
+
+        <strong>🍎 Fruit</strong><br><br>
+
+        <label>Fruit Number</label>
+        <input class="fruit-no" placeholder="Example: 1">
+
+        <label>📅 Start Date</label>
+        <input type="date" class="start-date" onchange="calculateDate(this)">
+
+        <label>⏳ Ripening Days</label>
+        <input class="ripening-days" placeholder="Example: 120" oninput="calculateDate(this)">
+
+        <div class="ripening-result" style="margin-top:6px;color:#16a34a;font-size:13px;">
+            📅 Ripening Date: -
+        </div>
+
+        <small style="color:#64748b;">
+            Status will be set automatically when fruit is ready
+        </small>
+
+    </div>`;
+}
+        function calculateDate(el) {
+
+            let box = el.closest(".fruit-item");
+
+            let start = box.querySelector(".start-date").value;
+            let days = box.querySelector(".ripening-days").value;
+
+            if (!start || !days) {
+                box.querySelector(".ripening-result").innerHTML = "📅 Ripening Date: -";
+                return;
+            }
+
+            let ripeningDate = new Date(start);
+            ripeningDate.setDate(ripeningDate.getDate() + parseInt(days));
+
+            box.querySelector(".ripening-result").innerHTML =
+                "📅 Ripening Date: " + ripeningDate.toLocaleDateString();
+        }
+        /* ================= SAVE ================= */
+        async function saveAll() {
+
+            let treeRes = await fetch("http://127.0.0.1:8000/api/trees/", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + token
+                },
+                body: JSON.stringify({
+                    tree_number: treeNumber.value,
+                    zone: zoneSelect.value,
+                    category: categorySelect.value,
+                    planted_date: plantedDate.value
+                })
+            });
+
+            let tree = await treeRes.json();
+
+            let branches = document.querySelectorAll(".branch-box");
+
+            for (let i = 0; i < branches.length; i++) {
+
+                let bRes = await fetch("http://127.0.0.1:8000/api/branches/", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + token
+                    },
+                    body: JSON.stringify({
+                        tree: tree.id,
+                        branch_number: i + 1
+                    })
+                });
+
+                let branch = await bRes.json();
+
+                let children = branches[i].querySelectorAll(".child-box");
+
+                for (let j = 0; j < children.length; j++) {
+
+                    let cRes = await fetch("http://127.0.0.1:8000/api/child-branches/", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": "Bearer " + token
+                        },
+                        body: JSON.stringify({
+                            branch: branch.id,
+                            child_number: j + 1,
+                            grafting_date: children[j].querySelector(".grafting-date").value
+                        })
+                    });
+
+                    let child = await cRes.json();
+
+                    let fruits = children[j].querySelectorAll(".fruit-item");
+
+                    for (let k = 0; k < fruits.length; k++) {
+
+                        let start = fruits[k].querySelector(".start-date").value;
+                        let days = fruits[k].querySelector(".ripening-days").value;
+
+                        let ripeningDate = new Date(start);
+                        ripeningDate.setDate(ripeningDate.getDate() + parseInt(days));
+
+                        let today = new Date();
+
+                        let status = "growing";
+                        if (today >= ripeningDate) {
+                            status = "ready";
+                        }
+
+                        await fetch("http://127.0.0.1:8000/api/fruits/", {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json",
+                                "Authorization": "Bearer " + token
+                            },
+                            body: JSON.stringify({
+                                child_branch: child.id,
+                                fruit_number: fruits[k].querySelector(".fruit-no").value,
+                                start_date: start,
+                                ripening_days: days,
+                                harvest_status: status
+                            })
+                        });
+                    }
+                }
+            }
+
+            alert("✅ Saved");
+            closeModal();
+            loadTrees();
+            loadNotifications();
+
+            // 🔥 AUTO REFRESH EVERY 5 SECONDS
+            setInterval(() => {
+                loadNotifications();
+            }, 5000);
+        }
+
+        /* INIT */
+        loadTrees();
+
+    </script>
+
+</body>
+
+</html>

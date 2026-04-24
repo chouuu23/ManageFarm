@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard</title>
+    <style>
+        body { margin:0; font-family:Arial; background:#f4f6f9; }
+
+        /* SIDEBAR */
+        .sidebar {
+            width:220px; height:100vh;
+            background:#111827; color:white;
+            position:fixed;
+        }
+        .sidebar h2 { text-align:center; padding:20px; }
+        .sidebar a {
+            display:block; padding:12px;
+            color:white; text-decoration:none;
+        }
+        .sidebar a:hover { background:#1f2937; }
+
+        .role {
+            text-align:center;
+            font-size:13px;
+            color:#9ca3af;
+            margin-bottom:10px;
+        }
+
+        /* MAIN */
+        .main { margin-left:220px; padding:20px; }
+
+        .topbar {
+            background:white;
+            padding:15px;
+            border-radius:8px;
+            margin-bottom:20px;
+            font-weight:bold;
+        }
+
+        .card {
+            background:white;
+            padding:20px;
+            border-radius:10px;
+            margin-bottom:20px;
+        }
+
+        /* TABLE */
+        table {
+            width:100%;
+            border-collapse: collapse;
+            background:white;
+            border-radius:10px;
+            overflow:hidden;
+        }
+
+        th {
+            background:#2563eb;
+            color:white;
+        }
+
+        th, td { padding:10px; text-align:center; }
+
+        tr:nth-child(even) { background:#f1f5f9; }
+
+        /* BUTTONS */
+        button {
+            padding:6px 12px;
+            border:none;
+            border-radius:5px;
+            cursor:pointer;
+            color:white;
+        }
+
+        .add { background:#16a34a; margin-bottom:10px; }
+        .edit { background:#f59e0b; }
+        .delete { background:#dc2626; }
+
+        /* MODAL */
+        #modal {
+            display:none;
+            position:fixed;
+            top:20%; left:50%;
+            transform:translateX(-50%);
+            background:white;
+            padding:20px;
+            border-radius:10px;
+            box-shadow:0 5px 20px rgba(0,0,0,0.2);
+            width:300px;
+        }
+
+        input, select {
+            width:100%;
+            padding:8px;
+            margin-bottom:10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>🌳 TreeSys</h2>
+    <div class="role">Admin</div>
+    <a href="#">Dashboard</a>
+    <a href="#" onclick="logout()">Logout</a>
+</div>
+
+<div class="main">
+
+    <div class="topbar">Admin Dashboard</div>
+
+    <div class="card">
+        <h3>Total Trees: <span id="total">0</span></h3>
+    </div>
+
+    <button class="add" onclick="openForm()">+ Add Tree</button>
+
+    <table id="treeTable"></table>
+
+</div>
+
+<!-- MODAL -->
+<div id="modal">
+    <h3 id="title">Add Tree</h3>
+
+    <input type="text" id="treeNumber" placeholder="Tree Number">
+
+    <select id="zoneSelect"></select>
+    <select id="categorySelect"></select>
+
+    <button class="add" onclick="save()">Save</button>
+    <button onclick="closeForm()">Cancel</button>
+</div>
+
+<script>
+const token = localStorage.getItem("access");
+const isAdmin = localStorage.getItem("is_admin") === "true";
+
+if (!token) window.location.href = "login.html";
+
+// 🚫 block staff
+if (!isAdmin) {
+    window.location.href = "staff.html";
+}
+
+let editId = null;
+
+// ================= LOAD TREES =================
+function loadTrees() {
+    fetch("http://127.0.0.1:8000/api/trees/", {
+        headers: { "Authorization": "Bearer " + token }
+    })
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("total").innerText = data.length;
+
+        let html = `
+            <tr>
+                <th>ID</th>
+                <th>Tree Number</th>
+                <th>Zone</th>
+                <th>Category</th>
+                <th>Action</th>
+            </tr>
+        `;
+
+        data.forEach(t => {
+            html += `
+                <tr>
+                    <td>${t.id}</td>
+                    <td>${t.tree_number}</td>
+                    <td>${t.zone_name || t.zone}</td>
+                    <td>${t.category_name || "-"}</td>
+                    <td>
+                        <button class="edit" onclick='openForm(${JSON.stringify(t)})'>Edit</button>
+                        <button class="delete" onclick="removeTree(${t.id})">Delete</button>
+                    </td>
+                </tr>
+            `;
+        });
+
+        document.getElementById("treeTable").innerHTML = html;
+    });
+}
+
+// ================= LOAD ZONES =================
+fetch("http://127.0.0.1:8000/api/zones/", {
+    headers: { "Authorization": "Bearer " + token }
+})
+.then(res => res.json())
+.then(data => {
+    let html = "";
+    data.forEach(z => {
+        html += `<option value="${z.id}">${z.name}</option>`;
+    });
+    document.getElementById("zoneSelect").innerHTML = html;
+});
+
+// ================= LOAD CATEGORY =================
+fetch("http://127.0.0.1:8000/api/tree-categories/", {
+    headers: { "Authorization": "Bearer " + token }
+})
+.then(res => res.json())
+.then(data => {
+    let html = "";
+    data.forEach(c => {
+        html += `<option value="${c.id}">${c.name}</option>`;
+    });
+    document.getElementById("categorySelect").innerHTML = html;
+});
+
+// ================= FORM =================
+function openForm(tree=null) {
+    document.getElementById("modal").style.display = "block";
+
+    if (tree) {
+        editId = tree.id;
+        treeNumber.value = tree.tree_number;
+        zoneSelect.value = tree.zone;
+        categorySelect.value = tree.category || "";
+        title.innerText = "Edit Tree";
+    } else {
+        editId = null;
+        treeNumber.value = "";
+        title.innerText = "Add Tree";
+    }
+}
+
+function closeForm() {
+    document.getElementById("modal").style.display = "none";
+}
+
+// ================= SAVE =================
+function save() {
+    let url = "http://127.0.0.1:8000/api/trees/";
+    let method = "POST";
+
+    if (editId) {
+        url += editId + "/";
+        method = "PUT";
+    }
+
+    fetch(url, {
+        method: method,
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify({
+            tree_number: treeNumber.value,
+            zone: zoneSelect.value,
+            category: categorySelect.value || null
+        })
+    })
+    .then(() => {
+        closeForm();
+        loadTrees();
+    });
+}
+
+// ================= DELETE =================
+function removeTree(id) {
+    if (!confirm("Delete this tree?")) return;
+
+    fetch(`http://127.0.0.1:8000/api/trees/${id}/`, {
+        method: "DELETE",
+        headers: { "Authorization": "Bearer " + token }
+    })
+    .then(() => loadTrees());
+}
+
+// ================= LOGOUT =================
+function logout() {
+    localStorage.clear();
+    window.location.href = "index.html";
+}
+
+// INIT
+loadTrees();
+</script>
+
+</body>
+</html>

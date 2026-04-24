@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Staff Dashboard</title>
+
+<style>
+body { margin:0; font-family:Arial; background:#f4f6f9; }
+
+.sidebar {
+    width:220px; height:100vh;
+    background:#1e293b; color:white;
+    position:fixed;
+}
+.sidebar h2 { text-align:center; padding:20px; }
+.sidebar a, .sidebar button {
+    display:block; padding:12px;
+    color:white; border:none;
+    background:none; width:100%;
+    text-align:left; cursor:pointer;
+}
+.sidebar a:hover, .sidebar button:hover {
+    background:#334155;
+}
+
+.main { margin-left:220px; padding:20px; }
+
+.card {
+    background:white; padding:20px;
+    border-radius:10px; margin-bottom:20px;
+}
+
+button { padding:6px 10px; border:none; color:white; border-radius:5px; cursor:pointer; }
+.add { background:green; }
+
+#modal {
+    display:none;
+    position:fixed;
+    top:5%; left:50%;
+    transform:translateX(-50%);
+    width:500px;
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 5px 20px rgba(0,0,0,0.3);
+    max-height:90vh;
+    overflow:auto;
+}
+
+input, select {
+    width:100%;
+    padding:8px;
+    margin-bottom:10px;
+}
+
+.branch-box { border:1px solid #ddd; padding:10px; margin-top:10px; }
+.child-box { border-left:4px solid green; padding-left:10px; margin-top:10px; }
+.fruit-item { background:#f1f5f9; padding:10px; margin-top:10px; border-radius:8px; }
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+<h2>🌳 TreeSys</h2>
+<a href="#">Dashboard</a>
+<button onclick="openModal()">➕ Add Tree</button>
+<button onclick="logout()">Logout</button>
+</div>
+
+<div class="main">
+<div class="card">
+<h3>Total Trees: <span id="total">0</span></h3>
+</div>
+</div>
+
+<!-- MODAL -->
+<div id="modal">
+
+<h2>🌳 Add Full Tree</h2>
+
+<label>Zone</label>
+<input id="zoneName" disabled>
+
+<label>Tree Number</label>
+<input id="treeNumber">
+
+<label>Category</label>
+<select id="categorySelect"></select>
+
+<label>Planted Date</label>
+<input type="date" id="plantedDate">
+
+<hr>
+
+<h3>Branches</h3>
+<div id="branchContainer"></div>
+<button onclick="addBranch()">+ Branch</button>
+
+<br><br>
+<button onclick="saveAll()">Save</button>
+<button onclick="closeModal()">Cancel</button>
+
+</div>
+
+<script>
+
+// ✅ FIX: support both zone and zone_id
+const token = localStorage.getItem("access");
+
+
+// get BOTH
+const zoneName = localStorage.getItem("zone");      // "A"
+const zoneId = localStorage.getItem("zone_id");     // maybe null
+
+// ✅ PROTECTION
+if(!token){
+    window.location.href="login.html";
+}
+
+if(!zoneName){
+    alert("❌ Zone missing. Please login again.");
+    localStorage.clear();
+    window.location.href="login.html";
+}
+
+
+// ================= LOAD =================
+function load(){
+fetch("http://127.0.0.1:8000/api/trees/",{
+headers:{Authorization:"Bearer "+token}
+})
+.then(r=>r.json())
+.then(d=>{
+let filtered = d.filter(t=>t.zone == staffZone);
+document.getElementById("total").innerText = filtered.length;
+});
+}
+
+// ================= OPEN =================
+function openModal(){
+document.getElementById("modal").style.display="block";
+
+console.log("Zone ID:", staffZone);
+
+// ✅ FIX: prevent crash
+fetch(`http://127.0.0.1:8000/api/zones/${staffZone}/`,{
+headers:{Authorization:"Bearer "+token}
+})
+.then(r=>{
+    if(!r.ok) throw new Error("Zone not found");
+    return r.json();
+})
+.then(z=>{
+    document.getElementById("zoneName").value = z.name || "Unknown";
+})
+.catch(()=>{
+    document.getElementById("zoneName").value = "Unknown";
+});
+
+// load category
+fetch("http://127.0.0.1:8000/api/tree-categories/",{
+headers:{Authorization:"Bearer "+token}
+})
+.then(r=>r.json())
+.then(d=>{
+let c=document.getElementById("categorySelect");
+c.innerHTML="";
+d.forEach(i=>{
+c.innerHTML+=`<option value="${i.id}">${i.name}</option>`;
+});
+});
+}
+
+function closeModal(){
+document.getElementById("modal").style.display="none";
+}
+
+// ================= ADD =================
+let branchIndex=0;
+
+function addBranch(){
+branchIndex++;
+document.getElementById("branchContainer").innerHTML+=`
+<div class="branch-box">
+<h4>Branch ${branchIndex}</h4>
+<div id="child_${branchIndex}"></div>
+<button onclick="addChild(${branchIndex})">+ Child</button>
+</div>`;
+}
+
+function addChild(id){
+let uid=Date.now();
+document.getElementById(`child_${id}`).innerHTML+=`
+<div class="child-box">
+<label>Grafting Date</label>
+<input type="date" class="grafting-date">
+
+<div id="fruit_${uid}"></div>
+<button onclick="addFruit(${uid})">+ Fruit</button>
+</div>`;
+}
+
+function addFruit(id){
+document.getElementById(`fruit_${id}`).innerHTML+=`
+<div class="fruit-item">
+
+<label>Fruit No</label>
+<input class="fruit-no">
+
+<label>Start Date</label>
+<input type="date" class="start-date" onchange="calc(this)">
+
+<label>Ripening Days</label>
+<input class="days" oninput="calc(this)">
+
+<label>Status</label>
+<select class="status">
+<option value="growing">Growing</option>
+<option value="ready">Ready</option>
+<option value="harvested">Harvested</option>
+</select>
+
+<div class="result">Ripening Date: -</div>
+
+</div>`;
+}
+
+// ================= CALC =================
+function calc(el){
+let box=el.closest(".fruit-item");
+
+let s=box.querySelector(".start-date").value;
+let d=box.querySelector(".days").value;
+
+if(!s||!d)return;
+
+let date=new Date(s);
+date.setDate(date.getDate()+parseInt(d));
+
+box.querySelector(".result").innerText =
+"Ripening Date: "+date.toLocaleDateString();
+}
+
+// ================= SAVE =================
+async function saveAll(){
+
+try{
+
+let treeRes=await fetch("http://127.0.0.1:8000/api/trees/",{
+method:"POST",
+headers:{
+"Content-Type":"application/json",
+Authorization:"Bearer "+token
+},
+body:JSON.stringify({
+tree_number:treeNumber.value,
+zone:staffZone,
+category:categorySelect.value,
+planted_date:plantedDate.value
+})
+});
+
+let tree=await treeRes.json();
+
+if(!tree.id){
+alert("❌ Tree create failed");
+console.log(tree);
+return;
+}
+
+let branches=document.querySelectorAll(".branch-box");
+
+for(let i=0;i<branches.length;i++){
+
+let bRes=await fetch("http://127.0.0.1:8000/api/branches/",{
+method:"POST",
+headers:{
+"Content-Type":"application/json",
+Authorization:"Bearer "+token
+},
+body:JSON.stringify({
+tree:tree.id,
+branch_number:i+1
+})
+});
+
+let branch=await bRes.json();
+
+let children=branches[i].querySelectorAll(".child-box");
+
+for(let j=0;j<children.length;j++){
+
+let cRes=await fetch("http://127.0.0.1:8000/api/child-branches/",{
+method:"POST",
+headers:{
+"Content-Type":"application/json",
+Authorization:"Bearer "+token
+},
+body:JSON.stringify({
+branch:branch.id,
+child_number:j+1,
+grafting_date:children[j].querySelector(".grafting-date").value
+})
+});
+
+// ✅ FIX HERE
+let child=await cRes.json();
+
+let fruits=children[j].querySelectorAll(".fruit-item");
+
+for(let k=0;k<fruits.length;k++){
+
+let start=fruits[k].querySelector(".start-date").value;
+let days=fruits[k].querySelector(".days").value;
+
+let d=new Date(start);
+d.setDate(d.getDate()+parseInt(days));
+
+let ripening=d.toISOString().split("T")[0];
+
+await fetch("http://127.0.0.1:8000/api/fruits/",{
+method:"POST",
+headers:{
+"Content-Type":"application/json",
+Authorization:"Bearer "+token
+},
+body:JSON.stringify({
+child_branch:child.id,
+fruit_number:fruits[k].querySelector(".fruit-no").value,
+start_date:start,
+ripening_days:days,
+ripening_date:ripening,
+harvest_status:fruits[k].querySelector(".status").value
+})
+});
+}
+}
+}
+
+alert("✅ Saved!");
+closeModal();
+load();
+
+}catch(e){
+console.error(e);
+alert("❌ Error saving data");
+}
+
+}
+
+function logout(){
+localStorage.clear();
+window.location.href="index.html";
+}
+
+load();
+
+</script>
+
+</body>
+</html>

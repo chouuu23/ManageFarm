@@ -1,0 +1,35 @@
+<aside class="sidebar">
+    <div class="sidebar-brand">
+        <div class="sidebar-icon">🌳</div>
+        <div>
+            <div class="sidebar-brand-text">TreeOS</div>
+            <div class="sidebar-brand-sub">Management</div>
+        </div>
+    </div>
+
+    <nav class="sidebar-nav">
+        <a href="admin.html" class="nav-item">
+            <span class="nav-emoji">📊</span>
+            <span>Dashboard</span>
+        </a>
+        <a href="tree.html" class="nav-item active">
+            <span class="nav-emoji">🌳</span>
+            <span>Tree</span>
+        </a>
+        <a href="user.html" class="nav-item">
+            <span class="nav-emoji">👤</span>
+            <span>User</span>
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <button onclick="handleLogout()" style="width:100%;background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;text-align:left;transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.08)'" onmouseout="this.style.background='none'">
+            <div class="user-avatar-sm" style="flex-shrink:0;">A</div>
+            <div class="user-info-sm">
+                <div class="name" id="userName">Loading...</div>
+                <div class="role-badge" id="userRole">Loading...</div>
+            </div>
+            
+        </button>
+    </div>
+</aside>

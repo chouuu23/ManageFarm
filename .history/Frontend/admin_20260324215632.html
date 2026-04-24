@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Tree Dashboard</title>
+
+<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+/* ── RESET & BASE ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    margin: 0;
+    font-family: 'DM Sans', Arial, sans-serif;
+    background: #f5f0e8;
+    color: #1a2e1a;
+}
+
+/* ── MAIN ── */
+.main {
+    margin-left: 220px;
+    padding: 28px 30px;
+}
+
+/* ── CARDS ── */
+.cards {
+    display: flex;
+    gap: 18px;
+    margin: 22px 0;
+}
+
+.card {
+    flex: 1;
+    background: #faf8f3;
+    padding: 24px 24px 20px;
+    border-radius: 14px;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(26,46,26,0.06), 0 4px 12px rgba(26,46,26,0.06);
+    border: 1px solid #e8e0d0;
+    position: relative;
+    overflow: hidden;
+    transition: box-shadow 0.2s, transform 0.2s;
+}
+
+.card:hover {
+    box-shadow: 0 4px 20px rgba(26,46,26,0.10);
+    transform: translateY(-2px);
+}
+
+.card:nth-child(1)::before { background: linear-gradient(90deg, #4a7c4a, #7dbe7d); }
+.card:nth-child(2)::before { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+.card:nth-child(3)::before { background: linear-gradient(90deg, #d97706, #f59e0b); }
+
+.card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+}
+
+.card h2 {
+    margin: 0 0 4px;
+    font-size: 38px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: #1a2e1a;
+    font-family: 'DM Mono', monospace;
+}
+
+.card p {
+    font-size: 11px;
+    font-weight: 600;
+    color: #9aaa9a;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    margin: 0;
+}
+
+/* ── GRID ── */
+.dashboard-grid {
+    display: flex;
+    gap: 20px;
+}
+
+/* ── BOX ── */
+.box {
+    flex: 1;
+    background: #faf8f3;
+    padding: 0;
+    border-radius: 14px;
+    border: 1px solid #e8e0d0;
+    box-shadow: 0 1px 3px rgba(26,46,26,0.05), 0 4px 12px rgba(26,46,26,0.05);
+    overflow: hidden;
+}
+
+.box h3 {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1a2e1a;
+    padding: 16px 18px;
+    border-bottom: 1px solid #e8e0d0;
+    margin: 0;
+    background: #faf8f3;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+#categoryBox,
+#zoneBox {
+    padding: 12px;
+}
+
+/* plantation sub-headers */
+.plantation-box h4 {
+    font-size: 10px;
+    font-weight: 600;
+    color: #9aaa9a;
+    text-transform: uppercase;
+    letter-spacing: 0.10em;
+    margin: 10px 2px 7px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.plantation-box h4::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #e8e0d0;
+}
+
+/* ── ITEM ── */
+.item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: white;
+    padding: 11px 14px;
+    margin-bottom: 8px;
+    border-radius: 9px;
+    border: 1px solid #e8e0d0;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    font-size: 13px;
+    font-weight: 500;
+    color: #1a2e1a;
+}
+
+.item:last-child { margin-bottom: 0; }
+
+.item:hover {
+    border-color: #4a7c4a;
+    box-shadow: 0 0 0 3px rgba(74,124,74,0.08);
+}
+
+.item span:last-child {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    color: #6b7c6b;
+}
+
+/* ── CATEGORY DETAIL ── */
+.category-detail {
+    background: #f4faf4;
+    border: 1px solid #d4e8d4;
+    border-radius: 9px;
+    margin: -4px 0 8px;
+    padding: 12px 14px;
+    font-size: 13px;
+}
+
+.detail-box {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.detail-box > div {
+    background: white;
+    border: 1px solid #e0ede0;
+    border-radius: 8px;
+    padding: 10px 8px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.card { animation: fadeUp 0.35s ease both; }
+.card:nth-child(1) { animation-delay: 0.05s; }
+.card:nth-child(2) { animation-delay: 0.10s; }
+.card:nth-child(3) { animation-delay: 0.15s; }
+.box  { animation: fadeUp 0.35s ease 0.18s both; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-thumb { background: #d8d0c0; border-radius: 3px; }
+</style>
+
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<div id="sidebar-container"></div>
+
+<div class="main">
+
+    <!-- HEADER -->
+    <div id="header-container"></div>
+
+    <!-- CARDS -->
+    <div class="cards">
+
+        <div class="card">
+            <h2 id="userCount">0</h2>
+            <p>User</p>
+        </div>
+
+        <div class="card">
+            <h2 id="zoneCount">0</h2>
+            <p>Zone</p>
+        </div>
+
+        <div class="card">
+            <h2 id="treeCount">0</h2>
+            <p>Tree</p>
+        </div>
+
+    </div>
+
+    <!-- GRID -->
+    <div class="dashboard-grid">
+
+        <!-- CATEGORY -->
+        <div class="box">
+            <h3>🌳 Tree Categories</h3>
+            <div id="categoryBox"></div>
+        </div>
+
+        <!-- ZONE -->
+        <div class="box">
+            <h3>📍 Zones</h3>
+            <div id="zoneBox"></div>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- FOOTER -->
+<div id="footer-container"></div>
+
+<!-- LOAD COMPONENTS -->
+<script src="js/loadComponents.js"></script>
+
+<script>
+
+const token = localStorage.getItem("access");
+
+/* AUTH FETCH */
+function authFetch(url){
+    return fetch(url,{
+        headers:{
+            "Authorization":"Bearer " + token
+        }
+    }).then(res => res.json());
+}
+
+/* LOAD DASHBOARD */
+async function loadDashboard(){
+
+    try{
+
+        let [users, zones, trees, categories] = await Promise.all([
+            authFetch("http://127.0.0.1:8000/api/users/"),
+            authFetch("http://127.0.0.1:8000/api/zones/"),
+            authFetch("http://127.0.0.1:8000/api/trees/"),
+            authFetch("http://127.0.0.1:8000/api/tree-categories/")
+        ]);
+
+        // COUNTS
+        document.getElementById("userCount").innerText = users.length;
+        document.getElementById("zoneCount").innerText = zones.length;
+        document.getElementById("treeCount").innerText = trees.length;
+
+        /* CATEGORY TOTAL */
+        let categoryBox = document.getElementById("categoryBox");
+        categoryBox.innerHTML = "";
+
+        categories.forEach(cat => {
+
+            let count = trees.filter(t => t.category == cat.id).length;
+
+            categoryBox.innerHTML += `
+<div class="item" onclick="toggleCategory('${cat.id}', this)">
+    <span>${cat.name}</span>
+    <span>Total : ${count}</span>
+</div>
+
+<div class="category-detail" style="display:none;"></div>
+`;
+        });
+
+        /* 🔥 GROUP BY PLANTATION */
+let zoneBox = document.getElementById("zoneBox");
+zoneBox.innerHTML = "";
+
+// group zones by plantation
+let grouped = {};
+
+zones.forEach(z => {
+    let plantation = z.plantation_name || z.plantation; // depends your API
+
+    if(!grouped[plantation]){
+        grouped[plantation] = [];
+    }
+
+    grouped[plantation].push(z);
+});
+
+// render
+Object.keys(grouped).forEach(plantation => {
+
+    zoneBox.innerHTML += `
+        <div class="plantation-box">
+            <h4>🌳 The plantation of ${plantation}</h4>
+            <div id="plant-${plantation}"></div>
+        </div>
+    `;
+
+    let container = document.getElementById(`plant-${plantation}`);
+
+    grouped[plantation].forEach(zone => {
+
+        let workers = users.filter(u => 
+            u.zone === zone.name && u.plantation === plantation
+        ).length;
+
+        container.innerHTML += `
+            <div class="item">
+                <span>Zone ${zone.name}</span>
+                <span>Worker : ${workers}</span>
+            </div>
+        `;
+    });
+});
+
+    }catch(err){
+        console.error("Dashboard Error:", err);
+        alert("❌ Failed to load dashboard. Check API.");
+    }
+}
+function toggleCategory(catId, el){
+
+    let detail = el.nextElementSibling;
+
+    if(detail.style.display === "block"){
+        detail.style.display = "none";
+        return;
+    }
+
+    detail.style.display = "block";
+
+    loadCategoryDetail(catId, detail);
+}
+async function loadCategoryDetail(catId, container){
+
+    let [trees, fruits] = await Promise.all([
+        authFetch("http://127.0.0.1:8000/api/trees/"),
+        authFetch("http://127.0.0.1:8000/api/fruits/")
+    ]);
+
+    // 🔥 Step 1: find trees of this category
+    let categoryTrees = trees.filter(t => t.category == catId);
+
+    // 🔥 Step 2: get tree numbers
+    let treeNumbers = categoryTrees.map(t => t.tree_number);
+
+    // 🔥 Step 3: match fruits
+    let relatedFruits = fruits.filter(f => 
+        treeNumbers.includes(f.tree_number)
+    );
+
+    let total = relatedFruits.length;
+
+    let ready = relatedFruits.filter(f => 
+        f.harvest_status === "ready"
+    ).length;
+
+    let growing = relatedFruits.filter(f => 
+        f.harvest_status === "growing"
+    ).length;
+
+    let harvested = relatedFruits.filter(f => 
+        f.harvest_status === "harvested"
+    ).length;
+
+    container.innerHTML = `
+        <div class="detail-box">
+            <div>📊 Total: ${total}</div>
+            <div style="color:#16a34a;">🟢 Ready: ${ready}</div>
+            <div style="color:#f59e0b;">🟡 Growing: ${growing}</div>
+            <div style="color:#dc2626;">🔴 Harvested: ${harvested}</div>
+        </div>
+    `;
+}
+/* INIT */
+loadDashboard();
+
+</script>
+
+</body>
+</html>

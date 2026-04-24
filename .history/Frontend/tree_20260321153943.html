@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Tree Page</title>
+
+<link rel="stylesheet" href="style.css">
+
+<style>
+.main { margin-left:220px; padding:25px; }
+
+.btn-add {
+    background:#10b981;
+    color:white;
+    padding:10px 15px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+}
+</style>
+
+</head>
+
+<body>
+
+<div id="sidebar-container"></div>
+
+<div class="main">
+
+    <div id="header-container"></div>
+
+    <h2>🌳 Tree Management</h2>
+
+    <button class="btn-add" onclick="openModal()">➕ Add Tree</button>
+
+    <br><br>
+
+    <table>
+        <tbody id="treeTable"></tbody>
+    </table>
+
+</div>
+
+<!-- ✅ MODAL FULL -->
+<div id="modal" style="display:none; position:fixed; top:10%; left:50%; transform:translateX(-50%);
+background:white; padding:20px; border-radius:12px; width:400px; box-shadow:0 5px 20px rgba(0,0,0,0.2);">
+
+<h3>🌳 Add Tree</h3>
+
+<label>Zone</label>
+<select id="zoneSelect"></select>
+
+<label>Tree Number</label>
+<input id="treeNumber" type="number">
+
+<label>Category</label>
+<select id="categorySelect"></select>
+
+<label>Planted Date</label>
+<input id="plantedDate" type="date">
+
+<br><br>
+
+<button onclick="saveAll()">Save</button>
+<button onclick="closeModal()">Cancel</button>
+
+</div>
+
+<div id="footer-container"></div>
+
+<script src="js/loadComponents.js"></script>
+
+<script>
+
+const token = localStorage.getItem("access");
+
+function authFetch(url){
+    return fetch(url,{
+        headers:{ "Authorization":"Bearer " + token }
+    }).then(r=>r.json());
+}
+
+/* ================= LOAD TREES ================= */
+async function loadTrees(){
+
+    let [zones, trees] = await Promise.all([
+        authFetch("http://127.0.0.1:8000/api/zones/"),
+        authFetch("http://127.0.0.1:8000/api/trees/")
+    ]);
+
+    let table = document.getElementById("treeTable");
+    table.innerHTML = "";
+
+    zones.forEach((zone, i) => {
+
+        let letter = String.fromCharCode(65 + i);
+        let zoneTrees = trees.filter(t => t.zone == zone.id);
+
+        table.innerHTML += `
+        <tr style="background:#e2e8f0; cursor:pointer;" onclick="toggleZone(this)">
+            <td colspan="5">
+                <strong>Zone ${letter}</strong>
+                <span style="margin-left:10px; background:#2563eb; color:white; padding:3px 8px; border-radius:10px;">
+                    ${zoneTrees.length} Trees
+                </span>
+            </td>
+        </tr>
+        `;
+
+        let treeHTML = `
+        <tr class="zone-content" style="display:none;">
+        <td colspan="5">
+
+        <table style="width:100%;">
+        <tr>
+            <th>Tree</th>
+            <th>Category</th>
+            <th>Zone</th>
+            <th>Date</th>
+            <th>Action</th>
+        </tr>
+        `;
+
+        zoneTrees.forEach(t => {
+            treeHTML += `
+            <tr>
+                <td>Tree ${t.tree_number}</td>
+                <td>${t.category_name || "-"}</td>
+                <td>${t.zone}</td>
+                <td>${t.planted_date || "-"}</td>
+                <td>
+                    <button class="btn" onclick="toggleDetail(${t.id}, this)">Detail</button>
+                </td>
+            </tr>
+            `;
+        });
+
+        treeHTML += `</table></td></tr>`;
+        table.innerHTML += treeHTML;
+    });
+}
+
+/* ================= TOGGLE ZONE ================= */
+function toggleZone(el){
+    let next = el.nextElementSibling;
+    next.style.display = next.style.display === "none" ? "table-row" : "none";
+}
+
+/* ================= DETAIL ================= */
+async function toggleDetail(treeId, btn){
+
+    let row = btn.closest("tr");
+
+    if (row.nextElementSibling && row.nextElementSibling.classList.contains("detail-row")){
+        row.nextElementSibling.remove();
+        return;
+    }
+
+    let [branches, children, fruits] = await Promise.all([
+        authFetch("http://127.0.0.1:8000/api/branches/"),
+        authFetch("http://127.0.0.1:8000/api/child-branches/"),
+        authFetch("http://127.0.0.1:8000/api/fruits/")
+    ]);
+
+    let treeBranches = branches.filter(b => b.tree == treeId);
+
+    let html = `<tr class="detail-row"><td colspan="5">`;
+
+    treeBranches.forEach(branch => {
+
+        let childList = children.filter(c => c.branch == branch.id);
+
+        html += `<div class="branch">
+        <div class="branch-header">🌿 Branch ${branch.branch_number}</div>`;
+
+        childList.forEach(child => {
+
+            let childFruits = fruits.filter(f => f.child_branch == child.id);
+
+            html += `<div class="child-box">
+            <b>Child Branch ${child.child_number}</b><br>
+            📅 ${child.grafting_date || "-"}`;
+
+            html += `<div style="margin-top:5px;">`;
+
+            childFruits.forEach(f => {
+
+                let status = f.harvest_status.toLowerCase();
+                let color = "#f59e0b";
+
+                if(status.includes("ready")) color="#16a34a";
+                else if(status.includes("harvested")) color="#dc2626";
+
+                html += `
+                <div style="margin-top:5px;">
+                    <span style="background:${color};color:white;padding:5px 10px;border-radius:10px;">
+                        🍎 Fruit ${f.fruit_number} - ${f.harvest_status}
+                    </span>
+                </div>`;
+            });
+
+            html += `</div></div>`;
+        });
+
+        html += `</div>`;
+    });
+
+    html += `</td></tr>`;
+    row.insertAdjacentHTML("afterend", html);
+}
+
+/* ================= MODAL ================= */
+function openModal(){
+    document.getElementById("modal").style.display = "block";
+
+    authFetch("http://127.0.0.1:8000/api/zones/")
+    .then(data=>{
+        let z = document.getElementById("zoneSelect");
+        z.innerHTML="";
+        data.forEach(i=>{
+            z.innerHTML += `<option value="${i.id}">${i.name}</option>`;
+        });
+    });
+
+    authFetch("http://127.0.0.1:8000/api/tree-categories/")
+    .then(data=>{
+        let c = document.getElementById("categorySelect");
+        c.innerHTML="";
+        data.forEach(i=>{
+            c.innerHTML += `<option value="${i.id}">${i.name}</option>`;
+        });
+    });
+}
+
+function closeModal(){
+    document.getElementById("modal").style.display="none";
+}
+
+/* ================= SAVE ================= */
+async function saveAll(){
+
+    await fetch("http://127.0.0.1:8000/api/trees/", {
+        method:"POST",
+        headers:{
+            "Content-Type":"application/json",
+            "Authorization":"Bearer "+token
+        },
+        body: JSON.stringify({
+            tree_number: treeNumber.value,
+            zone: zoneSelect.value,
+            category: categorySelect.value,
+            planted_date: plantedDate.value
+        })
+    });
+
+    alert("✅ Saved");
+    closeModal();
+    loadTrees();
+}
+
+/* INIT */
+loadTrees();
+
+</script>
+
+</body>
+</html>

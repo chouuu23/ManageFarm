@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TreeSystem — Trees</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+
+/* ─── RESET & BASE ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:         #f0f4f0;
+  --sidebar-bg: #16231a;
+  --sidebar-w:  220px;
+  --accent:     #3d7a4f;
+  --accent-lt:  #e6f2ea;
+  --accent-2:   #6ab187;
+  --white:      #ffffff;
+  --text:       #1a2b1e;
+  --muted:      #7a9282;
+  --border:     #dce8df;
+  --shadow:     0 2px 12px rgba(20,40,25,.07);
+  --radius:     13px;
+  --green:      #16a34a;
+  --amber:      #d97706;
+  --red:        #dc2626;
+  --blue:       #2563eb;
+}
+
+html, body { height: 100%; font-family: 'Plus Jakarta Sans', sans-serif; }
+body { background: var(--bg); color: var(--text); display: flex; }
+
+/* ════ SIDEBAR (original HTML, styled) ════ */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--sidebar-bg);
+  min-height: 100vh;
+  position: fixed;
+  left: 0; top: 0; bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 28px 14px 24px;
+  z-index: 100;
+}
+.sidebar-top { display: flex; flex-direction: column; gap: 28px; }
+.logo {
+  display: flex; align-items: center; gap: 9px;
+  color: #fff; font-size: 17px; font-weight: 700; letter-spacing: .2px;
+  padding: 0 8px 20px;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+.logo span { color: var(--accent-2); }
+.nav { display: flex; flex-direction: column; gap: 4px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-radius: 10px;
+  color: rgba(255,255,255,.55); font-size: 13.5px; font-weight: 500;
+  text-decoration: none; transition: background .18s, color .18s;
+}
+.nav-item:hover { background: rgba(255,255,255,.07); color: #fff; }
+.nav-item.active { background: var(--accent); color: #fff; }
+.sidebar-bottom { padding: 0 4px; }
+.logout-btn {
+  width: 100%; padding: 10px 14px; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.1); background: transparent;
+  color: rgba(255,255,255,.45); font-size: 13px; font-weight: 500;
+  font-family: inherit; cursor: pointer; text-align: left;
+  transition: background .18s, color .18s;
+}
+.logout-btn:hover { background: rgba(220,50,50,.15); color: #f87171; border-color: rgba(220,50,50,.2); }
+
+/* ════ MAIN ════ */
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1; padding: 32px 28px; min-height: 100vh;
+}
+
+/* ── TOP BAR ── */
+.topbar {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 28px;
+  animation: fadeUp .4s both;
+}
+.page-title { font-size: 22px; font-weight: 700; }
+.page-title span { color: var(--accent); }
+.page-sub { font-size: 13px; color: var(--muted); margin-top: 3px; font-weight: 400; }
+
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+
+/* ── NOTIFICATION BELL ── */
+.bell-wrap {
+  position: relative; cursor: pointer;
+  width: 40px; height: 40px;
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: 10px; box-shadow: var(--shadow);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; transition: background .18s;
+}
+.bell-wrap:hover { background: var(--accent-lt); }
+
+#notifyCount {
+  position: absolute; top: -5px; right: -5px;
+  background: var(--red); color: white;
+  font-size: 10px; font-weight: 700;
+  padding: 2px 5px; border-radius: 20px;
+  display: none; min-width: 18px; text-align: center;
+  font-family: inherit;
+}
+
+/* ── NOTIFICATION DROPDOWN ── */
+#notificationBox {
+  display: none;
+  position: absolute;
+  top: 74px; right: 28px;
+  width: 300px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 28px rgba(20,40,25,.13);
+  z-index: 999;
+  overflow: hidden;
+  animation: fadeUp .2s both;
+}
+.notif-head {
+  padding: 14px 16px 10px;
+  font-size: 13px; font-weight: 700;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+.notif-item {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.notif-item:last-child { border-bottom: none; }
+.notif-item small { color: var(--muted); font-size: 11.5px; }
+.notif-empty { padding: 20px 16px; color: var(--muted); font-size: 13px; text-align: center; }
+
+/* ── ADD BUTTON ── */
+.btn-add {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--accent); color: white;
+  padding: 10px 18px; border: none; border-radius: 10px;
+  cursor: pointer; font-size: 13.5px; font-weight: 600;
+  font-family: inherit; box-shadow: 0 2px 8px rgba(61,122,79,.25);
+  transition: background .18s, transform .15s, box-shadow .18s;
+}
+.btn-add:hover {
+  background: #2f6040;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(61,122,79,.3);
+}
+
+/* ── TREE TABLE PANEL ── */
+.panel {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  animation: fadeUp .4s .1s both;
+}
+
+.panel-head {
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.panel-head h3 { font-size: 14px; font-weight: 700; }
+
+table { width: 100%; border-collapse: collapse; }
+
+/* Zone row */
+.zone-row td {
+  padding: 12px 18px;
+  background: var(--accent-lt);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  font-weight: 600; font-size: 13.5px;
+  transition: background .15s;
+  user-select: none;
+}
+.zone-row:hover td { background: #d5eadc; }
+
+.zone-row td .zone-inner {
+  display: flex; align-items: center; gap: 10px;
+}
+.zone-arrow { font-size: 11px; color: var(--muted); transition: transform .2s; }
+.zone-row.open .zone-arrow { transform: rotate(90deg); }
+
+.zone-count {
+  background: var(--accent); color: white;
+  font-size: 11px; font-weight: 700;
+  padding: 2px 10px; border-radius: 20px;
+}
+
+/* Inner table header */
+.inner-head th {
+  padding: 9px 14px;
+  background: #f7faf7;
+  font-size: 11.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .5px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+/* Tree row */
+.tree-row td {
+  padding: 11px 14px;
+  font-size: 13.5px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.tree-row:last-child td { border-bottom: none; }
+.tree-row:hover td { background: #fafcfa; }
+
+/* Detail button */
+.btn-detail {
+  padding: 5px 14px; border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--white); color: var(--accent);
+  font-size: 12px; font-weight: 600; font-family: inherit;
+  cursor: pointer; transition: all .15s;
+}
+.btn-detail:hover { background: var(--accent-lt); border-color: var(--accent); }
+
+/* ── DETAIL EXPAND ── */
+.detail-row td {
+  padding: 0; background: #f7faf8;
+  border-bottom: 1px solid var(--border);
+}
+.detail-inner { padding: 16px 18px; }
+
+.branch {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+.branch:last-child { margin-bottom: 0; }
+.branch-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+
+.child-box {
+  margin-left: 12px;
+  border-left: 3px solid var(--accent-2);
+  padding-left: 12px;
+  margin-top: 10px;
+}
+.child-title { font-size: 12.5px; font-weight: 600; margin-bottom: 4px; }
+.child-date { font-size: 11.5px; color: var(--muted); margin-bottom: 6px; }
+
+.fruit-tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 11px; border-radius: 20px;
+  font-size: 12px; font-weight: 600; color: white;
+  margin: 3px 3px 0 0;
+}
+
+/* ════ MODAL ════ */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,.35); backdrop-filter: blur(3px);
+  z-index: 200; align-items: flex-start; justify-content: center;
+  padding-top: 40px; overflow-y: auto;
+}
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--white);
+  border-radius: 16px;
+  width: 480px; max-width: 95vw;
+  padding: 28px 26px;
+  box-shadow: 0 20px 50px rgba(0,0,0,.18);
+  animation: fadeUp .25s both;
+  margin-bottom: 40px;
+}
+
+.modal-title {
+  font-size: 17px; font-weight: 700;
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 20px;
+}
+
+.section-label {
+  font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .7px;
+  color: var(--muted); margin: 18px 0 10px;
+}
+
+/* ── FORM ── */
+.form-group { margin-bottom: 14px; }
+.form-group label {
+  display: block; font-size: 12.5px; font-weight: 600;
+  margin-bottom: 5px; color: var(--text);
+}
+.form-group input,
+.form-group select {
+  width: 100%; padding: 9px 12px;
+  border: 1px solid var(--border); border-radius: 9px;
+  font-size: 13.5px; font-family: inherit;
+  background: #fafcfa; color: var(--text);
+  outline: none; transition: border-color .18s, box-shadow .18s;
+}
+.form-group input:focus,
+.form-group select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(61,122,79,.1);
+}
+.form-group small { font-size: 11.5px; color: var(--muted); margin-top: 4px; display: block; }
+
+.divider { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+
+/* Branch/Child/Fruit blocks in modal */
+.branch-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 14px 14px 10px;
+  margin-bottom: 12px;
+}
+.branch-box h4 { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+.branch-box small { font-size: 11.5px; color: var(--muted); }
+
+.child-box-modal {
+  margin-top: 10px; margin-left: 10px;
+  border-left: 3px solid var(--accent-2);
+  padding-left: 12px;
+}
+.child-box-modal h5 { font-size: 12.5px; font-weight: 700; margin-bottom: 8px; }
+
+.fruit-item-modal {
+  margin-top: 10px; padding: 12px;
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.fruit-item-modal strong { font-size: 12.5px; display: block; margin-bottom: 8px; }
+.fruit-item-modal label { font-size: 12px; font-weight: 600; display: block; margin: 6px 0 3px; }
+.fruit-item-modal input {
+  width: 100%; padding: 7px 10px;
+  border: 1px solid var(--border); border-radius: 7px;
+  font-size: 13px; font-family: inherit;
+  background: #fafcfa; outline: none;
+  transition: border-color .18s;
+}
+.fruit-item-modal input:focus { border-color: var(--accent); }
+
+.ripening-result {
+  margin-top: 6px; font-size: 12.5px;
+  color: var(--green); font-weight: 600;
+}
+
+/* Small add buttons inside modal */
+.btn-sm {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 13px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--white);
+  font-size: 12px; font-weight: 600; font-family: inherit;
+  color: var(--accent); cursor: pointer; margin-top: 8px;
+  transition: all .15s;
+}
+.btn-sm:hover { background: var(--accent-lt); border-color: var(--accent); }
+
+/* Modal footer buttons */
+.modal-footer {
+  display: flex; gap: 10px; margin-top: 20px;
+}
+.btn-save {
+  flex: 1; padding: 11px; border-radius: 10px;
+  border: none; background: var(--accent); color: white;
+  font-size: 14px; font-weight: 700; font-family: inherit;
+  cursor: pointer; transition: background .18s;
+}
+.btn-save:hover { background: #2f6040; }
+.btn-cancel {
+  padding: 11px 20px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--white);
+  color: var(--muted); font-size: 13.5px; font-weight: 600;
+  font-family: inherit; cursor: pointer; transition: all .15s;
+}
+.btn-cancel:hover { background: var(--bg); color: var(--text); }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: var(--green); color: white;
+  padding: 12px 20px; border-radius: 11px;
+  font-size: 13.5px; font-weight: 600;
+  box-shadow: 0 6px 20px rgba(22,163,74,.3);
+  z-index: 9999;
+  animation: slideIn .3s both;
+}
+
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(12px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+@keyframes slideIn {
+  from { opacity:0; transform:translateX(20px); }
+  to   { opacity:1; transform:translateX(0); }
+}
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+</style>
+</head>
+<body>
+
+<!-- ══ YOUR ORIGINAL SIDEBAR ══ -->
+<div class="sidebar">
+  <div class="sidebar-top">
+    <div class="logo">🌳 <span>TreeSystem</span></div>
+    <nav class="nav">
+      <a href="admin.html" class="nav-item">🏠 Dashboard</a>
+      <a href="tree.html"  class="nav-item active">🌲 Trees</a>
+      <a href="user.html"  class="nav-item">👤 Users</a>
+    </nav>
+  </div>
+  <div class="sidebar-bottom">
+    <button class="logout-btn" onclick="logout()">🚪 Logout</button>
+  </div>
+</div>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+
+  <div id="header-container"></div>
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div>
+      <div class="page-title">🌲 Tree <span>Management</span></div>
+      <div class="page-sub">Manage trees, branches, and fruit harvest</div>
+    </div>
+    <div class="topbar-right">
+
+      <!-- NOTIFICATION BELL -->
+      <div class="bell-wrap" onclick="toggleNotification()">
+        🔔
+        <span id="notifyCount">0</span>
+      </div>
+
+      <!-- ADD TREE -->
+      <button class="btn-add" onclick="openModal()">➕ Add Tree</button>
+
+    </div>
+  </div>
+
+  <!-- NOTIFICATION DROPDOWN -->
+  <div id="notificationBox"></div>
+
+  <!-- TABLE PANEL -->
+  <div class="panel">
+    <div class="panel-head">
+      <h3>🌳 All Trees by Zone</h3>
+    </div>
+    <table>
+      <tbody id="treeTable"></tbody>
+    </table>
+  </div>
+
+  <div id="footer-container"></div>
+
+</div>
+
+<!-- ══ MODAL OVERLAY ══ -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+
+    <div class="modal-title">🌳 Add Full Tree</div>
+
+    <div class="form-group">
+      <label>📍 Zone</label>
+      <select id="zoneSelect"></select>
+      <small>Select where this tree is located</small>
+    </div>
+
+    <div class="form-group">
+      <label>🌱 Tree Number</label>
+      <input id="treeNumber" type="number" placeholder="Example: 1">
+      <small>Unique number of the tree in this zone</small>
+    </div>
+
+    <div class="form-group">
+      <label>🏷 Tree Category</label>
+      <select id="categorySelect"></select>
+      <small>Type of tree (Durian, Mango…)</small>
+    </div>
+
+    <div class="form-group">
+      <label>📅 Planted Date</label>
+      <input id="plantedDate" type="date">
+      <small>When the tree was planted</small>
+    </div>
+
+    <hr class="divider">
+
+    <div class="modal-title" style="font-size:14px; margin-bottom:4px;">🌿 Branches</div>
+    <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">Each tree can have multiple branches</p>
+
+    <div id="branchContainer"></div>
+    <button class="btn-sm" onclick="addBranch()">➕ Add Branch</button>
+
+    <div class="modal-footer">
+      <button class="btn-save" onclick="saveAll()">💾 Save Tree</button>
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+    </div>
+
+  </div>
+</div>
+
+<script src="js/loadComponents.js"></script>
+<script>
+
+let lastCount = 0;
+const token = localStorage.getItem("access");
+
+function authFetch(url){
+  return fetch(url,{ headers:{"Authorization":"Bearer "+token} }).then(r=>r.json());
+}
+
+/* ── NOTIFICATIONS ── */
+async function loadNotifications(){
+  try{
+    let fruits = await authFetch("http://127.0.0.1:8000/api/fruits/");
+    let readyFruits = fruits.filter(f => f.harvest_status.toLowerCase().includes("ready"));
+    const count = document.getElementById("notifyCount");
+    if(readyFruits.length > 0){
+      count.style.display = "block";
+      count.innerText = readyFruits.length;
+      if(readyFruits.length > lastCount) showToast("🍎 New fruit ready for harvest!");
+      lastCount = readyFruits.length;
+    }else{
+      count.style.display = "none";
+    }
+    window.readyFruits = readyFruits;
+  }catch(e){ console.warn("Notifications:", e); }
+}
+
+function showToast(message){
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.innerText = message;
+  document.body.appendChild(t);
+  setTimeout(()=> t.remove(), 3000);
+}
+
+function toggleNotification(){
+  const box = document.getElementById("notificationBox");
+  if(box.style.display === "block"){ box.style.display = "none"; return; }
+  box.style.display = "block";
+  if(!window.readyFruits || window.readyFruits.length === 0){
+    box.innerHTML = `<div class="notif-empty">🌿 No fruits ready for harvest</div>`;
+    return;
+  }
+  let html = `<div class="notif-head">🍎 Ready for Harvest</div>`;
+  window.readyFruits.forEach(f=>{
+    html += `<div class="notif-item">Fruit ${f.fruit_number}<br><small>Ready now</small></div>`;
+  });
+  box.innerHTML = html;
+}
+
+/* ── LOAD TREES ── */
+async function loadTrees(){
+  try{
+    let [zones, trees] = await Promise.all([
+      authFetch("http://127.0.0.1:8000/api/zones/"),
+      authFetch("http://127.0.0.1:8000/api/trees/")
+    ]);
+
+    let table = document.getElementById("treeTable");
+    table.innerHTML = "";
+
+    zones.forEach(zone => {
+      let zoneTrees = trees.filter(t => t.zone == zone.id);
+
+      // Zone header row
+      let zoneRow = document.createElement("tr");
+      zoneRow.className = "zone-row";
+      zoneRow.innerHTML = `<td colspan="5">
+        <div class="zone-inner">
+          <span class="zone-arrow">▶</span>
+          <strong>Zone ${zone.name}</strong>
+          <span style="color:var(--muted);font-weight:400;font-size:13px;">${zone.plantation_name || ""}</span>
+          <span class="zone-count">${zoneTrees.length} Trees</span>
+        </div>
+      </td>`;
+      zoneRow.onclick = () => toggleZone(zoneRow);
+      table.appendChild(zoneRow);
+
+      // Inner table row (hidden)
+      let innerRow = document.createElement("tr");
+      innerRow.style.display = "none";
+      let inner = `<td colspan="5" style="padding:0; background:#f7faf8; border-bottom:1px solid var(--border);">
+        <table style="width:100%;">
+        <tr class="inner-head">
+          <th>Tree</th><th>Category</th><th>Zone</th><th>Planted Date</th><th>Action</th>
+        </tr>`;
+      zoneTrees.forEach(t => {
+        inner += `<tr class="tree-row">
+          <td>🌱 Tree ${t.tree_number}</td>
+          <td>${t.category_name || "—"}</td>
+          <td>${t.zone}</td>
+          <td>${t.planted_date || "—"}</td>
+          <td><button class="btn-detail" onclick="toggleDetail(${t.id},this)">Detail</button></td>
+        </tr>`;
+      });
+      inner += `</table></td>`;
+      innerRow.innerHTML = inner;
+      table.appendChild(innerRow);
+    });
+  }catch(e){
+    console.error("loadTrees:", e);
+  }
+}
+
+function toggleZone(row){
+  let next = row.nextElementSibling;
+  const open = next.style.display !== "none";
+  next.style.display = open ? "none" : "table-row";
+  row.classList.toggle("open", !open);
+}
+
+/* ── TREE DETAIL ── */
+async function toggleDetail(treeId, btn){
+  let row = btn.closest("tr");
+  if(row.nextElementSibling && row.nextElementSibling.classList.contains("detail-row")){
+    row.nextElementSibling.remove(); return;
+  }
+  let [branches, children, fruits] = await Promise.all([
+    authFetch("http://127.0.0.1:8000/api/branches/"),
+    authFetch("http://127.0.0.1:8000/api/child-branches/"),
+    authFetch("http://127.0.0.1:8000/api/fruits/")
+  ]);
+  let treeBranches = branches.filter(b => b.tree == treeId);
+  let html = `<tr class="detail-row"><td colspan="5"><div class="detail-inner">`;
+
+  treeBranches.forEach(branch => {
+    let childList = children.filter(c => c.branch == branch.id);
+    html += `<div class="branch"><div class="branch-title">🌿 Branch ${branch.branch_number}</div>`;
+    childList.forEach(child => {
+      let childFruits = fruits.filter(f => f.child_branch == child.id);
+      html += `<div class="child-box">
+        <div class="child-title">🌱 Child ${child.child_number}</div>
+        <div class="child-date">📅 ${child.grafting_date || "—"}</div>`;
+      childFruits.forEach(f => {
+        let s = f.harvest_status.toLowerCase();
+        let color = s.includes("ready") ? "var(--green)" : s.includes("harvested") ? "var(--red)" : "var(--amber)";
+        html += `<span class="fruit-tag" style="background:${color}">🍎 ${f.fruit_number} · ${f.harvest_status}</span>`;
+      });
+      html += `</div>`;
+    });
+    html += `</div>`;
+  });
+
+  html += `</div></td></tr>`;
+  row.insertAdjacentHTML("afterend", html);
+}
+
+/* ── MODAL ── */
+function openModal(){
+  document.getElementById("modalOverlay").classList.add("open");
+  document.getElementById("branchContainer").innerHTML = "";
+  branchIndex = 0;
+  addBranch();
+  authFetch("http://127.0.0.1:8000/api/zones/").then(data=>{
+    zoneSelect.innerHTML = data.map(i=>`<option value="${i.id}">${i.name}</option>`).join("");
+  });
+  authFetch("http://127.0.0.1:8000/api/tree-categories/").then(data=>{
+    categorySelect.innerHTML = data.map(i=>`<option value="${i.id}">${i.name}</option>`).join("");
+  });
+}
+
+function closeModal(){
+  document.getElementById("modalOverlay").classList.remove("open");
+}
+
+// Close overlay on bg click
+document.getElementById("modalOverlay").addEventListener("click", e=>{
+  if(e.target === e.currentTarget) closeModal();
+});
+
+/* ── BRANCH / CHILD / FRUIT BUILDERS ── */
+let branchIndex = 0;
+
+function addBranch(){
+  branchIndex++;
+  const c = document.getElementById("branchContainer");
+  const div = document.createElement("div");
+  div.className = "branch-box";
+  div.innerHTML = `
+    <h4>🌿 Branch ${branchIndex}</h4>
+    <small>Main branch of the tree</small>
+    <div id="child_${branchIndex}" style="margin-top:8px;"></div>
+    <button class="btn-sm" onclick="addChild(${branchIndex})">➕ Add Child Branch</button>`;
+  c.appendChild(div);
+}
+
+function addChild(id){
+  let uid = Date.now();
+  document.getElementById(`child_${id}`).innerHTML += `
+    <div class="child-box-modal">
+      <h5>🌱 Child Branch</h5>
+      <div class="form-group">
+        <label>📅 Grafting Date</label>
+        <input type="date" class="grafting-date">
+        <small>Date this branch was grafted</small>
+      </div>
+      <div id="fruit_${uid}"></div>
+      <button class="btn-sm" onclick="addFruit(${uid})">➕ Add Fruit</button>
+    </div>`;
+}
+
+function addFruit(id){
+  document.getElementById(`fruit_${id}`).innerHTML += `
+    <div class="fruit-item-modal">
+      <strong>🍎 Fruit</strong>
+      <label>Fruit Number</label>
+      <input class="fruit-no" placeholder="Example: 1">
+      <label>📅 Start Date</label>
+      <input type="date" class="start-date" onchange="calculateDate(this)">
+      <label>⏳ Ripening Days</label>
+      <input class="ripening-days" placeholder="Example: 120" oninput="calculateDate(this)">
+      <div class="ripening-result">📅 Ripening Date: —</div>
+      <small style="color:var(--muted);">Status set automatically when ready</small>
+    </div>`;
+}
+
+function calculateDate(el){
+  let box = el.closest(".fruit-item-modal");
+  let start = box.querySelector(".start-date").value;
+  let days  = box.querySelector(".ripening-days").value;
+  if(!start || !days){ box.querySelector(".ripening-result").innerHTML = "📅 Ripening Date: —"; return; }
+  let d = new Date(start);
+  d.setDate(d.getDate() + parseInt(days));
+  box.querySelector(".ripening-result").innerHTML = "📅 Ripening Date: " + d.toLocaleDateString();
+}
+
+/* ── SAVE ── */
+async function saveAll(){
+  let treeRes = await fetch("http://127.0.0.1:8000/api/trees/",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+    body: JSON.stringify({
+      tree_number: treeNumber.value,
+      zone: zoneSelect.value,
+      category: categorySelect.value,
+      planted_date: plantedDate.value
+    })
+  });
+  let tree = await treeRes.json();
+  let branches = document.querySelectorAll(".branch-box");
+  for(let i=0;i<branches.length;i++){
+    let bRes = await fetch("http://127.0.0.1:8000/api/branches/",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+      body: JSON.stringify({ tree: tree.id, branch_number: i+1 })
+    });
+    let branch = await bRes.json();
+    let childrenEl = branches[i].querySelectorAll(".child-box-modal");
+    for(let j=0;j<childrenEl.length;j++){
+      let cRes = await fetch("http://127.0.0.1:8000/api/child-branches/",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+        body: JSON.stringify({ branch: branch.id, child_number: j+1, grafting_date: childrenEl[j].querySelector(".grafting-date").value })
+      });
+      let child = await cRes.json();
+      let fruitsEl = childrenEl[j].querySelectorAll(".fruit-item-modal");
+      for(let k=0;k<fruitsEl.length;k++){
+        let start = fruitsEl[k].querySelector(".start-date").value;
+        let days  = fruitsEl[k].querySelector(".ripening-days").value;
+        let rd = new Date(start); rd.setDate(rd.getDate()+parseInt(days));
+        let status = new Date() >= rd ? "ready" : "growing";
+        await fetch("http://127.0.0.1:8000/api/fruits/",{
+          method:"POST",
+          headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+          body: JSON.stringify({ child_branch: child.id, fruit_number: fruitsEl[k].querySelector(".fruit-no").value, start_date: start, ripening_days: days, harvest_status: status })
+        });
+      }
+    }
+  }
+  showToast("✅ Tree saved successfully!");
+  closeModal();
+  loadTrees();
+  loadNotifications();
+}
+
+function logout(){
+  localStorage.removeItem("access");
+  window.location.href = "login.html";
+}
+
+/* INIT */
+loadTrees();
+loadNotifications();
+setInterval(loadNotifications, 5000);
+
+</script>
+</body>
+</html>

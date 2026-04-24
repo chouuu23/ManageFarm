@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+</head>
+<body>
+
+<h2>🌳 Tree List</h2>
+
+<table border="1" id="treeTable">
+    <tr>
+        <th>ID</th>
+        <th>Tree Number</th>
+        <th>Zone</th>
+    </tr>
+</table>
+
+<script>
+
+const token = localStorage.getItem("access");
+
+fetch("http://127.0.0.1:8000/api/trees/", {
+    method: "GET",
+    headers: {
+        "Authorization": "Bearer " + token
+    }
+})
+.then(res => res.json())
+.then(data => {
+    console.log(data);
+
+    let table = document.getElementById("treeTable");
+
+    data.forEach(tree => {
+        let row = `
+            <tr>
+                <td>${tree.id}</td>
+                <td>${tree.tree_number}</td>
+                <td>${tree.zone}</td>
+            </tr>
+        `;
+        table.innerHTML += row;
+    });
+});
+
+</script>
+
+</body>
+</html>

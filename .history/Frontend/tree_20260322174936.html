@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Tree Management — ManageFarm</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700;900&family=Instrument+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+        --bg:        #0b1a10;
+        --surface:   #111f17;
+        --card:      #162218;
+        --border:    rgba(255,255,255,0.07);
+        --border-h:  rgba(255,255,255,0.14);
+        --gold:      #c8a84b;
+        --gold-soft: rgba(200,168,75,0.12);
+        --gold-glow: rgba(200,168,75,0.25);
+        --sage:      #4ead78;
+        --sage-soft: rgba(78,173,120,0.12);
+        --mint:      #a8e6c3;
+        --text-1:    #f0ebe0;
+        --text-2:    #9aaa9d;
+        --text-3:    #5a6b5d;
+        --red:       #e05252;
+        --amber:     #e0a030;
+        --r-sm:  10px;
+        --r-md:  16px;
+        --r-lg:  22px;
+        --r-xl:  28px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+        font-family: 'Instrument Sans', sans-serif;
+        background: var(--bg);
+        color: var(--text-1);
+        min-height: 100vh;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    }
+
+    #header-container { display: none !important; }
+
+    #sidebar-container { position: fixed; top: 0; left: 0; z-index: 200; }
+
+    .main { margin-left: 220px; min-height: 100vh; }
+
+    /* ── TOPBAR ── */
+    .topbar {
+        position: sticky; top: 0; z-index: 100;
+        background: rgba(11,26,16,0.88);
+        backdrop-filter: blur(20px);
+        border-bottom: 1px solid var(--border);
+        padding: 0 40px; height: 64px;
+        display: flex; align-items: center; justify-content: space-between;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 16px; }
+    .breadcrumb {
+        font-size: 12px; color: var(--text-3); font-weight: 500; letter-spacing: 0.3px;
+        display: flex; align-items: center; gap: 8px;
+    }
+    .breadcrumb .cur { color: var(--gold); }
+    .page-heading {
+        font-family: 'Playfair Display', serif;
+        font-size: 20px; font-weight: 700; color: var(--text-1); letter-spacing: -0.3px;
+    }
+    .vdiv { width: 1px; height: 18px; background: var(--border); }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+
+    .btn-add {
+        height: 38px; padding: 0 18px;
+        background: var(--gold); color: #0b1a10;
+        border: none; border-radius: var(--r-sm);
+        font-family: 'Instrument Sans', sans-serif;
+        font-size: 13px; font-weight: 700; cursor: pointer;
+        display: inline-flex; align-items: center; gap: 7px;
+        transition: all 0.2s; letter-spacing: 0.2px;
+        box-shadow: 0 4px 16px rgba(200,168,75,0.3);
+    }
+    .btn-add:hover { background: #d4b45a; transform: translateY(-1px); box-shadow: 0 6px 24px rgba(200,168,75,0.45); }
+
+    .notif-wrap { position: relative; }
+    .notif-btn {
+        width: 38px; height: 38px; background: var(--card);
+        border: 1px solid var(--border); border-radius: var(--r-sm);
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer; font-size: 15px; transition: all 0.2s;
+    }
+    .notif-btn:hover { border-color: var(--border-h); background: var(--surface); }
+    #notifyCount {
+        position: absolute; top: -5px; right: -5px;
+        background: var(--red); color: white; font-size: 9px; font-weight: 800;
+        padding: 2px 5px; border-radius: 20px; display: none; min-width: 16px;
+        text-align: center; border: 1.5px solid var(--bg);
+    }
+    #notificationBox {
+        display: none; position: absolute; right: 0; top: 48px; width: 300px;
+        background: var(--surface); border: 1px solid var(--border-h);
+        border-radius: var(--r-lg); box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+        overflow: hidden; z-index: 999; animation: floatIn 0.2s ease;
+    }
+    .notif-hd {
+        padding: 14px 18px; font-size: 11px; font-weight: 700;
+        text-transform: uppercase; letter-spacing: 1px; color: var(--gold);
+        border-bottom: 1px solid var(--border); background: var(--gold-soft);
+    }
+    .notif-item {
+        padding: 12px 18px; display: flex; align-items: center; gap: 12px;
+        border-bottom: 1px solid var(--border); transition: background 0.15s;
+    }
+    .notif-item:hover { background: var(--card); }
+    .notif-item:last-child { border-bottom: none; }
+    .ni-dot {
+        width: 32px; height: 32px; border-radius: 9px; background: var(--sage-soft);
+        display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0;
+    }
+    .ni-text b { font-size: 12px; color: var(--text-1); display: block; }
+    .ni-text small { font-size: 11px; color: var(--text-3); }
+
+    /* ── BODY ── */
+    .body-inner { padding: 36px 40px; }
+
+    /* HERO */
+    .hero-strip {
+        background: linear-gradient(120deg, #162d1e 0%, #0f2016 55%, #162218 100%);
+        border: 1px solid var(--border); border-radius: var(--r-xl);
+        padding: 32px 36px; margin-bottom: 28px;
+        display: flex; align-items: center; justify-content: space-between;
+        position: relative; overflow: hidden;
+        animation: fadeUp 0.5s ease both;
+    }
+    .hero-strip::before {
+        content: ''; position: absolute; right: -60px; top: -60px;
+        width: 280px; height: 280px;
+        background: radial-gradient(circle, rgba(200,168,75,0.08) 0%, transparent 70%);
+    }
+    .hero-strip::after {
+        content: '🌳'; position: absolute; right: 36px; top: 50%; transform: translateY(-50%);
+        font-size: 80px; opacity: 0.1; pointer-events: none; filter: saturate(0);
+    }
+    .hero-text small {
+        font-size: 11px; font-weight: 600; color: var(--gold);
+        text-transform: uppercase; letter-spacing: 2px; display: block; margin-bottom: 8px;
+    }
+    .hero-text h2 {
+        font-family: 'Playfair Display', serif;
+        font-size: 32px; font-weight: 900; color: var(--text-1); letter-spacing: -0.5px; line-height: 1.1;
+    }
+    .hero-text p { font-size: 14px; color: var(--text-2); margin-top: 8px; }
+    .hero-meta { display: flex; gap: 24px; align-items: center; }
+    .hm-item { text-align: center; }
+    .hm-val { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; color: var(--sage); display: block; line-height: 1; }
+    .hm-label { font-size: 11px; color: var(--text-3); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+    .hm-div { width: 1px; height: 40px; background: var(--border); }
+
+    /* STATS */
+    .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 28px; }
+    .stat-card {
+        background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg);
+        padding: 22px 22px 20px; position: relative; overflow: hidden;
+        transition: all 0.25s ease; animation: fadeUp 0.5s ease both; cursor: default;
+    }
+    .stat-card:hover { border-color: var(--border-h); transform: translateY(-3px); box-shadow: 0 16px 48px rgba(0,0,0,0.4); }
+    .stat-card::before {
+        content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+        border-radius: var(--r-lg) var(--r-lg) 0 0;
+    }
+    .stat-card.c1::before { background: linear-gradient(90deg, var(--sage), transparent); }
+    .stat-card.c2::before { background: linear-gradient(90deg, #6cb2e4, transparent); }
+    .stat-card.c3::before { background: linear-gradient(90deg, var(--gold), transparent); }
+    .stat-card.c4::before { background: linear-gradient(90deg, #e07070, transparent); }
+    .stat-card:nth-child(1) { animation-delay: 0.05s; }
+    .stat-card:nth-child(2) { animation-delay: 0.10s; }
+    .stat-card:nth-child(3) { animation-delay: 0.15s; }
+    .stat-card:nth-child(4) { animation-delay: 0.20s; }
+    .sc-icon { font-size: 26px; margin-bottom: 14px; display: block; }
+    .sc-val { font-family: 'Playfair Display', serif; font-size: 38px; font-weight: 700; color: var(--text-1); line-height: 1; display: block; }
+    .sc-label { font-size: 11px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 1px; margin-top: 8px; display: block; }
+    .sc-bg { position: absolute; right: 16px; bottom: 12px; font-size: 52px; opacity: 0.04; pointer-events: none; line-height: 1; }
+
+    /* ZONES PANEL */
+    .zones-panel {
+        background: var(--card); border: 1px solid var(--border); border-radius: var(--r-xl);
+        overflow: hidden; animation: fadeUp 0.5s 0.25s ease both;
+    }
+    .zones-panel-hd {
+        padding: 20px 28px; border-bottom: 1px solid var(--border);
+        display: flex; align-items: center; justify-content: space-between;
+    }
+    .zones-panel-hd h3 { font-family: 'Playfair Display', serif; font-size: 17px; font-weight: 700; color: var(--text-1); }
+    .search-box {
+        background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+        padding: 7px 14px; font-size: 13px; color: var(--text-1); outline: none;
+        font-family: 'Instrument Sans', sans-serif; width: 180px; transition: border-color 0.15s;
+    }
+    .search-box::placeholder { color: var(--text-3); }
+    .search-box:focus { border-color: var(--gold); }
+
+    .zone-row { border-bottom: 1px solid var(--border); }
+    .zone-row:last-child { border-bottom: none; }
+    .zone-trigger {
+        padding: 16px 28px; display: flex; align-items: center; gap: 16px;
+        cursor: pointer; user-select: none; transition: background 0.15s;
+    }
+    .zone-trigger:hover { background: rgba(255,255,255,0.025); }
+    .zone-color-bar { width: 3px; height: 32px; border-radius: 4px; flex-shrink: 0; }
+    .zone-name-wrap strong { font-size: 14px; font-weight: 600; color: var(--text-1); display: block; }
+    .zone-name-wrap span { font-size: 11px; color: var(--text-3); }
+    .zone-name-wrap { flex: 1; }
+    .zone-pill {
+        background: var(--sage-soft); color: var(--sage);
+        border: 1px solid rgba(78,173,120,0.2);
+        padding: 4px 12px; border-radius: 20px;
+        font-size: 11px; font-weight: 700;
+    }
+    .zone-pill.zero { background: rgba(255,255,255,0.04); color: var(--text-3); border-color: var(--border); }
+    .zone-chev {
+        width: 28px; height: 28px; background: var(--surface); border: 1px solid var(--border);
+        border-radius: 7px; display: flex; align-items: center; justify-content: center;
+        font-size: 11px; color: var(--text-3); transition: all 0.25s ease;
+    }
+    .zone-chev.open { background: var(--gold-soft); border-color: rgba(200,168,75,0.3); color: var(--gold); transform: rotate(180deg); }
+
+    .zone-body { display: none; border-top: 1px solid var(--border); background: var(--surface); animation: fadeIn 0.2s ease; }
+
+    .trees-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px,1fr)); gap: 14px; padding: 20px 28px; }
+    .tree-card {
+        background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md);
+        padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;
+        transition: all 0.2s ease; position: relative; overflow: hidden;
+    }
+    .tree-card:hover { border-color: var(--border-h); box-shadow: 0 8px 28px rgba(0,0,0,0.35); }
+    .tree-card::before {
+        content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 2px;
+        background: linear-gradient(90deg, var(--sage), transparent); opacity: 0; transition: opacity 0.2s;
+    }
+    .tree-card:hover::before { opacity: 1; }
+    .tree-card-head { display: flex; align-items: center; gap: 10px; }
+    .tree-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--sage-soft); border: 1px solid rgba(78,173,120,0.2); display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+    .tree-num { font-weight: 700; font-size: 14px; color: var(--text-1); }
+    .tree-cat { font-size: 11px; color: var(--text-3); background: rgba(255,255,255,0.05); border: 1px solid var(--border); padding: 2px 8px; border-radius: 6px; margin-left: auto; font-weight: 500; }
+    .tree-meta { display: flex; gap: 14px; }
+    .tree-meta-i { font-size: 11px; color: var(--text-3); display: flex; align-items: center; gap: 4px; }
+    .tree-meta-i span { color: var(--text-2); font-weight: 500; }
+
+    .btn-detail-v2 {
+        width: 100%; padding: 8px; background: transparent; border: 1px solid var(--border);
+        border-radius: 8px; color: var(--text-2); font-family: 'Instrument Sans', sans-serif;
+        font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+        display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-detail-v2:hover { background: var(--gold-soft); border-color: rgba(200,168,75,0.3); color: var(--gold); }
+
+    .tree-detail { display: none; }
+    .detail-branches { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .branch-block { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
+    .branch-block-hd { padding: 9px 14px; background: rgba(78,173,120,0.06); border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 700; color: var(--sage); display: flex; align-items: center; gap: 6px; }
+    .branch-block-body { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .child-block { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; }
+    .child-block-hd { font-size: 10px; font-weight: 700; color: var(--mint); margin-bottom: 7px; display: flex; align-items: center; justify-content: space-between; }
+    .child-date-sm { font-size: 10px; color: var(--text-3); font-weight: 400; }
+    .fruit-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .fruit-tag { font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 20px; display: inline-flex; align-items: center; gap: 3px; }
+    .fruit-tag.growing  { background: rgba(224,160,48,0.12); color: var(--amber); border: 1px solid rgba(224,160,48,0.2); }
+    .fruit-tag.ready    { background: rgba(78,173,120,0.12); color: var(--sage);  border: 1px solid rgba(78,173,120,0.2); }
+    .fruit-tag.harvested{ background: rgba(224,82,82,0.12);  color: var(--red);   border: 1px solid rgba(224,82,82,0.2); }
+
+    /* ── MODAL ── */
+    .overlay {
+        display: none; position: fixed; inset: 0;
+        background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+        z-index: 900; overflow-y: auto; padding: 40px 20px;
+    }
+    .overlay.open { display: flex; align-items: flex-start; justify-content: center; }
+    .modal {
+        background: var(--surface); border: 1px solid var(--border-h);
+        border-radius: var(--r-xl); width: 100%; max-width: 560px;
+        box-shadow: 0 40px 120px rgba(0,0,0,0.8); overflow: hidden;
+        animation: floatIn 0.3s cubic-bezier(0.16,1,0.3,1);
+    }
+    .modal-head {
+        padding: 26px 30px 22px; border-bottom: 1px solid var(--border);
+        display: flex; align-items: flex-start; justify-content: space-between;
+        background: linear-gradient(135deg, #162d1e, #0f2016);
+    }
+    .modal-head-text small { font-size: 11px; color: var(--gold); font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; display: block; margin-bottom: 6px; }
+    .modal-head-text h2 { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700; color: var(--text-1); }
+    .modal-close { width: 32px; height: 32px; background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: 8px; color: var(--text-3); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; flex-shrink: 0; }
+    .modal-close:hover { background: rgba(255,255,255,0.1); color: var(--text-1); }
+
+    .modal-body { padding: 24px 30px; }
+    .form-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .fg2 { display: flex; flex-direction: column; gap: 6px; }
+    .fg2 label { font-size: 11px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.8px; }
+    .fg2 input, .fg2 select { background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 10px 13px; font-family: 'Instrument Sans', sans-serif; font-size: 13px; color: var(--text-1); outline: none; transition: border-color 0.15s; }
+    .fg2 input:focus, .fg2 select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
+    .fg2 select option { background: var(--card); }
+
+    .mdiv { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
+    .m-sec-label { font-family: 'Playfair Display', serif; font-size: 15px; font-weight: 700; color: var(--text-1); margin-bottom: 4px; }
+    .m-sec-sub { font-size: 12px; color: var(--text-3); margin-bottom: 16px; }
+
+    .bb { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md); margin-bottom: 10px; overflow: hidden; }
+    .bb-head { padding: 10px 16px; background: rgba(78,173,120,0.07); border-bottom: 1px solid var(--border); font-size: 12px; font-weight: 700; color: var(--sage); display: flex; align-items: center; gap: 8px; }
+    .bb-body { padding: 14px 16px; }
+    .cb { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 12px; margin-bottom: 10px; }
+    .cb-title { font-size: 11px; font-weight: 700; color: var(--mint); margin-bottom: 8px; }
+    .fb { background: rgba(200,168,75,0.05); border: 1px solid rgba(200,168,75,0.15); border-radius: 8px; padding: 12px; margin-top: 8px; }
+    .fb-title { font-size: 10px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
+    .fb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .rip-result { margin-top: 8px; font-size: 11px; font-weight: 700; color: var(--sage); background: var(--sage-soft); border: 1px solid rgba(78,173,120,0.2); padding: 7px 12px; border-radius: 7px; display: none; align-items: center; gap: 6px; }
+    .rip-result.show { display: flex; }
+
+    .btn-xs { height: 30px; padding: 0 12px; font-size: 11px; font-weight: 700; border-radius: 7px; border: 1px solid var(--border); font-family: 'Instrument Sans', sans-serif; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s; }
+    .btn-xs.ghost { background: transparent; color: var(--text-2); }
+    .btn-xs.ghost:hover { border-color: var(--border-h); color: var(--text-1); background: rgba(255,255,255,0.04); }
+    .btn-xs.sage { background: var(--sage-soft); color: var(--sage); border-color: rgba(78,173,120,0.2); }
+    .btn-xs.sage:hover { background: rgba(78,173,120,0.2); }
+
+    .modal-foot { padding: 18px 30px; border-top: 1px solid var(--border); background: rgba(0,0,0,0.15); display: flex; justify-content: flex-end; gap: 10px; }
+    .btn-cancel2 { height: 40px; padding: 0 20px; background: transparent; border: 1px solid var(--border); border-radius: 9px; color: var(--text-2); font-family: 'Instrument Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+    .btn-cancel2:hover { border-color: var(--border-h); color: var(--text-1); }
+    .btn-save2 { height: 40px; padding: 0 24px; background: var(--gold); border: none; border-radius: 9px; color: var(--bg); font-family: 'Instrument Sans', sans-serif; font-size: 13px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s; box-shadow: 0 4px 16px rgba(200,168,75,0.3); }
+    .btn-save2:hover { background: #d4b45a; transform: translateY(-1px); box-shadow: 0 6px 24px rgba(200,168,75,0.45); }
+
+    /* TOAST */
+    .toast { position: fixed; bottom: 28px; right: 28px; background: var(--surface); border: 1px solid var(--border-h); color: var(--text-1); padding: 14px 18px; border-radius: var(--r-md); box-shadow: 0 20px 60px rgba(0,0,0,0.5); font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 10px; z-index: 9999; animation: toastIn 0.35s cubic-bezier(0.16,1,0.3,1); }
+    .toast .ti { width: 28px; height: 28px; border-radius: 7px; background: var(--sage-soft); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+
+    .empty-cell { padding: 32px; text-align: center; color: var(--text-3); font-size: 13px; }
+
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes floatIn { from { opacity: 0; transform: translateY(32px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes toastIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+
+    .zc-0 { background: var(--sage); }
+    .zc-1 { background: #6cb2e4; }
+    .zc-2 { background: var(--gold); }
+    .zc-3 { background: #e07070; }
+    .zc-4 { background: #a78bfa; }
+    .zc-5 { background: #34d399; }
+    </style>
+</head>
+<body>
+
+<div id="sidebar-container"></div>
+
+<div class="main">
+
+    <div class="topbar">
+        <div class="topbar-left">
+            <div id="header-container"></div>
+            <div class="breadcrumb">ManageFarm <span style="opacity:.4;margin:0 2px;">›</span> <span class="cur">Trees</span></div>
+            <div class="vdiv"></div>
+            <h1 class="page-heading">Tree Management</h1>
+        </div>
+        <div class="topbar-right">
+            <button class="btn-add" onclick="openModal()"><span style="font-size:15px;">＋</span> Add Tree</button>
+            <div class="notif-wrap">
+                <div class="notif-btn" onclick="toggleNotification()">🔔</div>
+                <span id="notifyCount">0</span>
+                <div id="notificationBox"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="body-inner">
+
+        <!-- HERO -->
+        <div class="hero-strip">
+            <div class="hero-text">
+                <small>🌿 Farm Overview</small>
+                <h2>Your Living<br>Orchard</h2>
+                <p>Track every tree, branch &amp; harvest.</p>
+            </div>
+            <div class="hero-meta">
+                <div class="hm-item">
+                    <span class="hm-val" id="heroTrees">—</span>
+                    <div class="hm-label">Trees</div>
+                </div>
+                <div class="hm-div"></div>
+                <div class="hm-item">
+                    <span class="hm-val" id="heroZones">—</span>
+                    <div class="hm-label">Zones</div>
+                </div>
+                <div class="hm-div"></div>
+                <div class="hm-item">
+                    <span class="hm-val" id="heroReady" style="color:var(--gold);">—</span>
+                    <div class="hm-label">Ready</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- STATS -->
+        <div class="stats-grid">
+            <div class="stat-card c1">
+                <span class="sc-icon">🌳</span>
+                <span class="sc-val" id="statTrees">—</span>
+                <span class="sc-label">Total Trees</span>
+                <span class="sc-bg">🌳</span>
+            </div>
+            <div class="stat-card c2">
+                <span class="sc-icon">📍</span>
+                <span class="sc-val" id="statZones">—</span>
+                <span class="sc-label">Zones</span>
+                <span class="sc-bg">📍</span>
+            </div>
+            <div class="stat-card c3">
+                <span class="sc-icon">🍎</span>
+                <span class="sc-val" id="statReady">—</span>
+                <span class="sc-label">Ready to Harvest</span>
+                <span class="sc-bg">🍎</span>
+            </div>
+            <div class="stat-card c4">
+                <span class="sc-icon">🌿</span>
+                <span class="sc-val" id="statBranches">—</span>
+                <span class="sc-label">Branches</span>
+                <span class="sc-bg">🌿</span>
+            </div>
+        </div>
+
+        <!-- ZONES -->
+        <div class="zones-panel">
+            <div class="zones-panel-hd">
+                <h3>All Zones &amp; Trees</h3>
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <input class="search-box" placeholder="🔍  Search zone…" oninput="filterZones(this.value)">
+                    <span style="font-size:12px;color:var(--text-3);">Click zone to expand ▾</span>
+                </div>
+            </div>
+            <div id="zonesContainer"><div class="empty-cell">Loading trees…</div></div>
+        </div>
+
+    </div>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay" onclick="overlayClose(event)">
+    <div class="modal">
+        <div class="modal-head">
+            <div class="modal-head-text">
+                <small>New Entry</small>
+                <h2>🌳 Add Full Tree</h2>
+            </div>
+            <button class="modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-grid2">
+                <div class="fg2"><label>📍 Zone</label><select id="zoneSelect"></select></div>
+                <div class="fg2"><label>🌱 Tree Number</label><input id="treeNumber" type="number" placeholder="e.g. 1"></div>
+                <div class="fg2"><label>🏷 Category</label><select id="categorySelect"></select></div>
+                <div class="fg2"><label>📅 Planted Date</label><input id="plantedDate" type="date"></div>
+            </div>
+            <hr class="mdiv">
+            <p class="m-sec-label">🌿 Branches</p>
+            <p class="m-sec-sub">Build the structure: branches → child branches → fruits</p>
+            <div id="branchContainer"></div>
+            <button class="btn-xs ghost" onclick="addBranch()">＋ Add Branch</button>
+        </div>
+        <div class="modal-foot">
+            <button class="btn-cancel2" onclick="closeModal()">Cancel</button>
+            <button class="btn-save2" onclick="saveAll()"><span>💾</span> Save Tree</button>
+        </div>
+    </div>
+</div>
+
+<div id="footer-container"></div>
+<script src="js/loadComponents.js"></script>
+
+<script>
+let lastCount = 0;
+const token = localStorage.getItem("access");
+function authFetch(url) { return fetch(url, { headers: { "Authorization": "Bearer " + token } }).then(r => r.json()); }
+
+async function loadNotifications() {
+    let fruits = await authFetch("http://127.0.0.1:8000/api/fruits/");
+    let ready = fruits.filter(f => f.harvest_status.toLowerCase().includes("ready"));
+    const badge = document.getElementById("notifyCount");
+    if (ready.length > 0) {
+        badge.style.display = "block"; badge.innerText = ready.length;
+        if (ready.length > lastCount) showToast("🍎", "New fruit ready for harvest!");
+        lastCount = ready.length;
+    } else { badge.style.display = "none"; }
+    window.readyFruits = ready;
+    document.getElementById("statReady").textContent = ready.length;
+    document.getElementById("heroReady").textContent = ready.length;
+}
+
+function showToast(icon, msg) {
+    const t = document.createElement("div"); t.className = "toast";
+    t.innerHTML = `<div class="ti">${icon}</div><span>${msg}</span>`;
+    document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
+}
+
+function toggleNotification() {
+    const box = document.getElementById("notificationBox");
+    if (box.style.display === "block") { box.style.display = "none"; return; }
+    box.style.display = "block";
+    if (!window.readyFruits || !window.readyFruits.length) {
+        box.innerHTML = `<div class="notif-hd">Notifications</div><div style="padding:16px 18px;font-size:12px;color:var(--text-3);">No fruits ready right now</div>`; return;
+    }
+    let html = `<div class="notif-hd">🍎 Ready for Harvest</div>`;
+    window.readyFruits.forEach(f => {
+        html += `<div class="notif-item"><div class="ni-dot">🍎</div><div class="ni-text"><b>Fruit #${f.fruit_number}</b><small>Ready to harvest</small></div></div>`;
+    });
+    box.innerHTML = html;
+}
+
+async function loadTrees() {
+    let [zones, trees, branches] = await Promise.all([
+        authFetch("http://127.0.0.1:8000/api/zones/"),
+        authFetch("http://127.0.0.1:8000/api/trees/"),
+        authFetch("http://127.0.0.1:8000/api/branches/")
+    ]);
+    animCount("statTrees", trees.length); animCount("statZones", zones.length); animCount("statBranches", branches.length);
+    document.getElementById("heroTrees").textContent = trees.length;
+    document.getElementById("heroZones").textContent = zones.length;
+    renderZones(zones, trees);
+}
+
+function renderZones(zones, trees) {
+    const c = document.getElementById("zonesContainer"); c.innerHTML = "";
+    if (!zones.length) { c.innerHTML = `<div class="empty-cell">No zones found</div>`; return; }
+    zones.forEach((zone, idx) => {
+        const zoneTrees = trees.filter(t => t.zone == zone.id);
+        const row = document.createElement("div"); row.className = "zone-row"; row.dataset.zn = zone.name.toLowerCase();
+        const trigger = document.createElement("div"); trigger.className = "zone-trigger";
+        trigger.innerHTML = `
+            <div class="zone-color-bar zc-${idx%6}"></div>
+            <div class="zone-name-wrap"><strong>Zone ${zone.name}</strong><span>${zoneTrees.length} tree${zoneTrees.length!==1?'s':''} · Zone ID ${zone.id}</span></div>
+            <span class="zone-pill ${zoneTrees.length===0?'zero':''}">${zoneTrees.length} Trees</span>
+            <div class="zone-chev" id="zc_${zone.id}">▾</div>`;
+        const body = document.createElement("div"); body.className = "zone-body";
+        if (!zoneTrees.length) {
+            body.innerHTML = `<div class="empty-cell">No trees in this zone yet</div>`;
+        } else {
+            let g = `<div class="trees-grid">`;
+            zoneTrees.forEach(t => {
+                g += `<div class="tree-card">
+                    <div class="tree-card-head"><div class="tree-icon">🌳</div><span class="tree-num">Tree ${t.tree_number}</span><span class="tree-cat">${t.category_name||"—"}</span></div>
+                    <div class="tree-meta"><div class="tree-meta-i">📅 <span>${t.planted_date||"—"}</span></div><div class="tree-meta-i">📍 <span>Zone ${t.zone}</span></div></div>
+                    <button class="btn-detail-v2" onclick="toggleDetail(${t.id},this)">⊕ View Branches &amp; Fruits</button>
+                    <div class="tree-detail" id="td_${t.id}"></div>
+                </div>`;
+            });
+            g += `</div>`; body.innerHTML = g;
+        }
+        trigger.addEventListener("click", () => {
+            const open = body.style.display === "block";
+            body.style.display = open ? "none" : "block";
+            document.getElementById(`zc_${zone.id}`).classList.toggle("open", !open);
+        });
+        row.appendChild(trigger); row.appendChild(body); c.appendChild(row);
+    });
+}
+
+function filterZones(q) {
+    document.querySelectorAll(".zone-row").forEach(r => {
+        r.style.display = r.dataset.zn.includes(q.toLowerCase()) ? "" : "none";
+    });
+}
+
+function animCount(id, target) {
+    const el = document.getElementById(id); if (!el) return;
+    let n = 0; const step = Math.max(1, Math.ceil(target/20));
+    const iv = setInterval(() => { n = Math.min(n+step, target); el.textContent = n; if (n>=target) clearInterval(iv); }, 40);
+}
+
+async function toggleDetail(treeId, btn) {
+    const d = document.getElementById(`td_${treeId}`);
+    if (d.style.display === "block") { d.style.display = "none"; btn.innerHTML = "⊕ View Branches &amp; Fruits"; return; }
+    btn.textContent = "Loading…";
+    let [branches, children, fruits] = await Promise.all([
+        authFetch("http://127.0.0.1:8000/api/branches/"),
+        authFetch("http://127.0.0.1:8000/api/child-branches/"),
+        authFetch("http://127.0.0.1:8000/api/fruits/")
+    ]);
+    const tb = branches.filter(b => b.tree == treeId);
+    let html = `<div class="detail-branches">`;
+    if (!tb.length) html += `<div style="font-size:12px;color:var(--text-3);">No branches recorded</div>`;
+    tb.forEach(branch => {
+        const cl = children.filter(c => c.branch == branch.id);
+        html += `<div class="branch-block"><div class="branch-block-hd">🌿 Branch ${branch.branch_number}</div><div class="branch-block-body">`;
+        cl.forEach(child => {
+            const cf = fruits.filter(f => f.child_branch == child.id);
+            html += `<div class="child-block"><div class="child-block-hd">🌱 Child ${child.child_number}<span class="child-date-sm">📅 ${child.grafting_date||"—"}</span></div><div class="fruit-tags">`;
+            if (!cf.length) html += `<span style="font-size:10px;color:var(--text-3);">No fruits</span>`;
+            cf.forEach(f => {
+                const s = f.harvest_status.toLowerCase();
+                const cls = s.includes("ready")?"ready":s.includes("harvest")?"harvested":"growing";
+                html += `<span class="fruit-tag ${cls}">🍎 ${f.fruit_number} · ${f.harvest_status}</span>`;
+            });
+            html += `</div></div>`;
+        });
+        html += `</div></div>`;
+    });
+    html += `</div>`;
+    d.innerHTML = html; d.style.display = "block"; btn.innerHTML = "⊖ Hide Detail";
+}
+
+function openModal() {
+    document.getElementById("overlay").classList.add("open");
+    document.getElementById("branchContainer").innerHTML = ""; branchIndex = 0; addBranch();
+    authFetch("http://127.0.0.1:8000/api/zones/").then(d => { document.getElementById("zoneSelect").innerHTML = d.map(i=>`<option value="${i.id}">${i.name}</option>`).join(""); });
+    authFetch("http://127.0.0.1:8000/api/tree-categories/").then(d => { document.getElementById("categorySelect").innerHTML = d.map(i=>`<option value="${i.id}">${i.name}</option>`).join(""); });
+}
+function closeModal() { document.getElementById("overlay").classList.remove("open"); }
+function overlayClose(e) { if (e.target.id==="overlay") closeModal(); }
+
+let branchIndex = 0;
+function addBranch() {
+    branchIndex++;
+    const div = document.createElement("div"); div.className = "bb";
+    div.innerHTML = `<div class="bb-head">🌿 Branch ${branchIndex}</div><div class="bb-body"><div id="child_${branchIndex}"></div><button class="btn-xs sage" style="margin-top:6px;" onclick="addChild(${branchIndex})">＋ Child Branch</button></div>`;
+    document.getElementById("branchContainer").appendChild(div);
+}
+function addChild(id) {
+    const uid = Date.now(); const div = document.createElement("div"); div.className = "cb";
+    div.innerHTML = `<div class="cb-title">🌱 Child Branch</div><div class="fg2" style="margin-bottom:8px;"><label>📅 Grafting Date</label><input type="date" class="grafting-date"></div><div id="fruit_${uid}"></div><button class="btn-xs ghost" style="margin-top:6px;" onclick="addFruit(${uid})">＋ Fruit</button>`;
+    document.getElementById(`child_${id}`).appendChild(div);
+}
+function addFruit(id) {
+    const div = document.createElement("div"); div.className = "fb";
+    div.innerHTML = `<div class="fb-title">🍎 Fruit</div><div class="fb-grid"><div class="fg2"><label>Fruit No.</label><input class="fruit-no" placeholder="e.g. 1"></div><div class="fg2"><label>Start Date</label><input type="date" class="start-date" onchange="calcDate(this)"></div><div class="fg2"><label>Ripening Days</label><input class="ripening-days" placeholder="e.g. 120" oninput="calcDate(this)"></div></div><div class="rip-result">📅 Ripening: —</div>`;
+    document.getElementById(`fruit_${id}`).appendChild(div);
+}
+function calcDate(el) {
+    const box = el.closest(".fb"); const s = box.querySelector(".start-date").value; const d = box.querySelector(".ripening-days").value; const r = box.querySelector(".rip-result");
+    if (!s||!d) { r.classList.remove("show"); return; }
+    const dt = new Date(s); dt.setDate(dt.getDate()+parseInt(d));
+    r.textContent = "📅 Ripening: "+dt.toLocaleDateString(); r.classList.add("show");
+}
+
+async function saveAll() {
+    const treeRes = await fetch("http://127.0.0.1:8000/api/trees/", { method:"POST", headers:{"Content-Type":"application/json","Authorization":"Bearer "+token}, body: JSON.stringify({ tree_number: document.getElementById("treeNumber").value, zone: document.getElementById("zoneSelect").value, category: document.getElementById("categorySelect").value, planted_date: document.getElementById("plantedDate").value }) });
+    const tree = await treeRes.json();
+    const branches = document.querySelectorAll(".bb");
+    for (let i=0; i<branches.length; i++) {
+        const bRes = await fetch("http://127.0.0.1:8000/api/branches/", { method:"POST", headers:{"Content-Type":"application/json","Authorization":"Bearer "+token}, body: JSON.stringify({ tree: tree.id, branch_number: i+1 }) });
+        const branch = await bRes.json();
+        const children = branches[i].querySelectorAll(".cb");
+        for (let j=0; j<children.length; j++) {
+            const cRes = await fetch("http://127.0.0.1:8000/api/child-branches/", { method:"POST", headers:{"Content-Type":"application/json","Authorization":"Bearer "+token}, body: JSON.stringify({ branch: branch.id, child_number: j+1, grafting_date: children[j].querySelector(".grafting-date").value }) });
+            const child = await cRes.json();
+            const fruits = children[j].querySelectorAll(".fb");
+            for (let k=0; k<fruits.length; k++) {
+                const s = fruits[k].querySelector(".start-date").value; const d = fruits[k].querySelector(".ripening-days").value;
+                const dt = new Date(s); dt.setDate(dt.getDate()+parseInt(d));
+                const status = new Date()>=dt?"ready":"growing";
+                await fetch("http://127.0.0.1:8000/api/fruits/", { method:"POST", headers:{"Content-Type":"application/json","Authorization":"Bearer "+token}, body: JSON.stringify({ child_branch:child.id, fruit_number:fruits[k].querySelector(".fruit-no").value, start_date:s, ripening_days:d, harvest_status:status }) });
+            }
+        }
+    }
+    showToast("✅","Tree saved successfully!"); closeModal(); loadTrees(); loadNotifications();
+}
+
+loadTrees();
+loadNotifications();
+setInterval(loadNotifications, 5000);
+</script>
+</body>
+</html>
